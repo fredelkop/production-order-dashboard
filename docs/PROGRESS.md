@@ -9,9 +9,14 @@
 | 4b Motion pass | done (2026-12-15) | c9a4cc4 | Tokens + press, KPI/row entrances, badge arc and check, dialog/drawer via `@starting-style`, toast `<TransitionGroup>`, icon swap, route view transitions, 550ms card long press. 11 frontend tests; browser checks for both reduced-motion states. |
 | 5 Verify and review | done (2026-12-15) | a4f129d | 16 frontend tests; lint, build; browser pass on the production build: 0 console errors, create/status/theme/keyboard flows, axe 0 serious or critical on 7 scans, no horizontal scroll at 375/1280, CLS 0.000 throttled; Lighthouse 100/100/100. Warning badge AA, CLS, favicon 404 and 7 antislop findings fixed. |
 | 6 README and AI log | done (2026-12-15) | c51de33 | README with the 13 required sections in order: no live URL (SQLite needs a persistent volume), quick start, tier features, API table, architecture, dependency table, scalability, microservices plan, testing, security, assumptions, deferred items, stakeholder paragraph and the AI Usage Log. Every README command rerun: 79 backend and 16 frontend tests, lint, build (113 modules), curl login → create → PATCH, and the `AUTH_ENABLED=false` path. |
-| 7 Final audit | not started | | |
+| 7 Final audit | done (2026-12-15) | pending | Task.txt audited line by line against source and command output. Clean clone into an empty folder: `npm run setup`, 79 backend + 16 frontend tests, build (113 modules, 363 ms), `npm run dev`, then login → create → PATCH → list. Repo hygiene: no tracked `node_modules`, `.env` or `*.sqlite*`; one root lockfile; `.env.example` covers every key; `docs/schema.sql` matches the three migrations; no TODO or stub in source. Fixed: a README "sign-in screen" claim that the code does not support, and Pinia marked built instead of verified. |
 
 ## Decisions
+
+- 2026-12-15 — Phase 7 audited every Task.txt line against the source rather than the traceability table. Two claims did not survive: the README described a sign-in screen with a role switcher, but the app signs in as Admin on load and the switcher lives in the header, and Pinia was marked `built` where the code and the clean-clone flow verify it. Both were corrected.
+- 2026-12-15 — The clean-clone test ran from an empty folder with no `.env`, no `node_modules` and no database, because a checkout that only works on the author's machine is not a deliverable. Install, tests, build, dev server and the demo flow all passed there.
+- 2026-12-15 — `.agents/skills/` stays tracked. It is 304 of 437 files and about 11 MB of vendored authoring-tool documentation, not product code. Removing it is a one-line `.gitignore` change the user can make before the public push; deleting it unasked would break the documented phase workflow this repo was built with. The trade-off is in `docs/ai-log/phase-7.md` and the README's Deferred section is unchanged.
+- 2026-12-15 — The audit did not re-run the browser verification, axe or Lighthouse, because those need a display and a browser and were measured in phase 5. The phase log says which numbers come from that run instead of implying they were measured again.
 
 - 2026-12-15 — Phase 6 wrote `README.md` in the order the spec lists, with evaluator-first wording. The AI Usage Log quotes each phase prompt verbatim and links the phase log in `docs/ai-log/`. No product code changed.
 - 2026-12-15 — The README puts `.env` at `backend/.env`, not the repo root, because npm runs each workspace in its own directory and the API loads `.env` from its cwd. The development defaults work with no file; both paths were run.
@@ -77,6 +82,7 @@
 ## Known issues
 
 - Not deployed. There is no live URL; the README says why and lists the deployment step.
+- `.agents/skills/` is tracked: 304 of 437 files, about 11 MB of vendored authoring-tool docs. Harmless to the app, noisy for a reader. Add it to `.gitignore` before the public push if that matters; the files stay on disk.
 - The README curl demo assumes a POSIX shell (Git Bash, WSL, macOS or Linux) and Node for JSON parsing. PowerShell users can run the app but need the PowerShell form of the `AUTH_ENABLED` line.
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
 - The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; see the decision above.
@@ -98,8 +104,13 @@
 
 ## Next
 
-Phase 7 (`docs/spec/07-final-audit.md`): the final audit against Task.txt and the evaluation criteria.
-Re-read the README, the traceability table and the phase logs; verify every claim one more time; run
-lint, tests and build; check the Task.txt documentation bullets and the 13 README sections; then
-record the audit and commit.
+All seven phases are done. What remains is submission, and it is user-owned:
+
+1. Decide on `.agents/skills/` (see the phase 7 decision). It does not affect the app.
+2. Push to a public repository and paste the link plus any live URL into `README.md` section 1 if one
+   exists. Nothing else in the README needs to change for that.
+3. Submit the repository link, with the final output export.
+
+Nothing in the code or docs is waiting on a later phase. The deferred list in `README.md` section 11
+is deliberate, not unfinished work.
 

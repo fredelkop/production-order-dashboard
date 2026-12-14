@@ -75,9 +75,9 @@ npm run lint    # ESLint over the repo
 
 ### Demo accounts
 
-The sign-in screen offers a role switcher, and the API verifies the password like any other login.
-These accounts are an evaluation affordance. Remove them with the demo login before any real
-deployment.
+The app signs in as the Admin demo user on load, and the header has a role switcher for the other
+two. Every switch is a real `POST /auth/login`, so the API verifies the password like any other
+login. These accounts are an evaluation affordance and must be removed before any real deployment.
 
 | Role | Email | Password |
 |---|---|---|
@@ -609,3 +609,21 @@ Finish by updating PROGRESS.md and the traceability file, saving this prompt to 
 Relevant output: this README, the phase log, and the progress and traceability updates. Every
 command in the Quick start was run from a clean `npm run setup`. Incorporated as written; no hand
 edits. Transcript: [`docs/ai-log/phase-6.md`](docs/ai-log/phase-6.md).
+
+### Phase 7: final audit
+
+Exact prompt:
+
+```text
+Read AGENTS.md, docs/spec/00-overview.md, docs/spec/<phase file> and docs/PROGRESS.md.
+Load only the skills listed for this phase in AGENTS.md. Continue work on this phase only.
+Verify package versions with npm view. Use targeted edits and tail test output.
+Finish by updating PROGRESS.md and the traceability file, saving this prompt to docs/ai-log/phase-N.md, and committing. Then stop. Ask only for essential missing information before coding.
+```
+
+Relevant output: a line-by-line pass over Task.txt with the file and command behind every claim, a
+clean clone that installed, tested (79 backend and 16 frontend tests), built and served the demo
+flow, and the repository hygiene checks. Two findings were fixed: the README described a sign-in
+screen that does not exist, and traceability listed Pinia as built rather than verified. The phase
+log also lists the risks that remain, including the tracked `.agents/skills/` folder and the absent
+live URL. Transcript: [`docs/ai-log/phase-7.md`](docs/ai-log/phase-7.md).
