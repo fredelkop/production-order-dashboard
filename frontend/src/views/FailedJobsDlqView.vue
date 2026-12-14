@@ -138,7 +138,11 @@ async function purge(job) {
               </tr>
             </tbody>
             <tbody v-else>
-              <tr v-for="job in store.rows" :key="job.id">
+              <tr
+                v-for="(job, index) in store.rows"
+                :key="job.id"
+                :style="{ '--i': Math.min(index, 6) }"
+              >
                 <td class="cell-code" data-label="Job">
                   <span class="mid" :title="job.job_id">
                     <span class="mid__head">{{ splitId(job.job_id).head }}</span>

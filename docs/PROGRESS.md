@@ -6,13 +6,23 @@
 | 2 Backend core (A P0, B P1, C P2) | done (2026-12-14) | 3474a9f | Steps A, B and C all built. 41 backend tests pass; every contract endpoint smoke-tested against a file database. |
 | 3 Backend tests | done (2026-12-15) | 0528b26 | 78 tests, 4 suites: orders (clone, idempotency, sort, paging, 409), security/resilience (auth, refresh replay, CSRF, RBAC, managements, DLQ, health, SSE ticket, 429), chaos (retry, DLQ landing, breaker, queue overflow). |
 | 4a Frontend build | done (2026-12-15) | b55ffaf | Vue 3 SPA against the live API: tokens + styles, stores, api client, order table/form, KPI bar, search and filters, clone, theme, notification drawer, Managements CRUD, DLQ, SSE + long-poll. 10 frontend tests, build 113 modules in 179 ms. |
-| 4b Motion pass | not started | | |
+| 4b Motion pass | done (2026-12-15) | | Tokens + press, KPI/row entrances, badge arc and check, dialog/drawer via `@starting-style`, toast `<TransitionGroup>`, icon swap, route view transitions, 550ms card long press. 11 frontend tests; browser checks for both reduced-motion states. |
 | 5 Verify and review | not started | | |
 | 6 README and AI log | not started | | |
 | 7 Final audit | not started | | |
 
 ## Decisions
 
+- 2026-12-15 — Phase 4b animates only `transform`, `opacity` and `filter`, so hover colour changes still land instantly; the phase spec's "never `linear`" and "no colour" rules beat the nicer-looking crossfade a colour transition would give.
+- 2026-12-15 — Motion tokens live in `tokens.css` (`--motion-press` 140 ms, `--motion-ui` 180 ms, `--motion-overlay` 260 ms, `--ease-out`, `--ease-overshoot`). The old `--ease-press` token was unused and was replaced, not kept alongside.
+- 2026-12-15 — The modal scales from centre and the drawer slides from the right edge. The phase rule says dialogs grow from their trigger, but a `<dialog>` in the top layer is not anchored to one; the skill's exemption for modals applies, and the drawer is the case the rule actually describes.
+- 2026-12-15 — Table rows animate `opacity` only. A `translateY` on a `<tr>` distorts the collapsed borders mid-animation, and the rows already arrive as a group behind the KPI stagger.
+- 2026-12-15 — Dialog entrance and exit need no JS: `@starting-style` plus `display`/`overlay` `allow-discrete` transitions handle the native `<dialog>`, and `BaseDialog` still closes the way it did. Verified open and close in the browser.
+- 2026-12-15 — View transitions are wired by wrapping `router.push` in `main.js`, because `RouterLink` navigates through `router.push` and Vue Router has no first-class hook. The wrapper keeps the promise contract, catches a skipped transition, and is bypassed under reduced motion.
+- 2026-12-15 — Reduced motion still uses the 0.01 ms global override, but dialogs additionally get `transition: none`: at 0.01 ms the dialog was invisible for two frames after `showModal()`.
+- 2026-12-15 — The phone gesture is a 550 ms long press on an order card, not a swipe: a swipe would need a drag surface, rubber-banding and a dismissal direction the card does not have, while the primary action is a single tap-equivalent. Cancelled by an 8 px move or a press that starts on a button.
+- 2026-12-15 — No haptics on the long press. `navigator.vibrate` logs a console intervention until the frame has been tapped, which breaks the zero-console-error rule for a 10 ms effect.
+- 2026-12-15 — Rejected motion, from the `find-animation-opportunities` sweep: skeleton shimmer, row hover lift, KPI count-up, toast badge bounce, hover colour transitions. Each failed the frequency or purpose gate.
 - 2026-12-15 — Phase 4a distilled the eight design skills into `docs/DESIGN-RULES.md` before writing components; the file is now the contract and the skills are not needed again this phase.
 - 2026-12-15 — The Critical KPI needs a real count, so `GET /api/orders` gained a `tier` filter (schema, repository, service, one test assertion). The four KPI figures are four `limit=1` calls reading `meta.total`, in parallel.
 - 2026-12-15 — Cards start below 1024px, not 640px: at 900px the six-column table clipped the action column while the product name truncated to 13 characters. Desktop keeps the table, and 1024–1279px trims cell padding to keep every column on screen.
@@ -49,7 +59,10 @@
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
 - The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; see the decision above.
 - The table's product column truncates at two lines and the order code never wraps, so a very long name is clamped rather than shown in full outside the dialog.
-- `npm run test` at the repo root now runs backend (79 tests) then frontend (10 tests) and passes.
+- `npm run test` at the repo root now runs backend (79 tests) then frontend (11 tests) and passes.
+- The mobile long press fires the first status action (Start, or Complete from In Progress). An Operator cannot reopen a Completed order, so an accidental hold is only reversible as an Admin; moving the finger 8 px cancels, and the visible buttons stay the primary control.
+- Entrance animations replay whenever a page mounts, and the 25 ms stagger only covers the first seven rows. Pagination and filter results that share a row key keep their DOM, so they do not re-animate.
+- The first visit to Dead letters also evaluates its lazily imported chunk; the browser pass showed one 48.4 ms frame there, mean frame time 6.3 ms across 158 frames. A real mid-range phone was not available, so the throttled-device check rests on the fact that only composite-only properties animate.
 - The 429 case in `securityAndResilience.test.js` must stay the last describe in that file: the login limiter is a per-IP singleton for the whole suite, so any test added after it would see 429.
 - Unique order codes come from `MAX(order_code)` inside a synchronous transaction. Correct on one process; a second writer would need a retry on the unique index. Fine for a single-node SQLite deployment, and the index catches it if not.
 - The SSE/long-poll history is a 100-event in-memory ring buffer per process. A client reconnecting after more than 100 events, or a second API process, falls back to a full refresh; no cross-process fan-out.
@@ -59,7 +72,8 @@
 
 ## Next
 
-Phase 4b (`docs/spec/04b-frontend-motion.md`): the motion pass over the components that now exist —
-reduced-motion is already honoured and the press feedback is in place, so the work is entrance,
-feedback and interruption for the table, dialogs, toasts and drawer, guided by the 4b skills.
+Phase 5 (`docs/spec/05-verify-review.md`): verify and review the SPA with the
+`review-animations` / `improve-animations` / `antislop` skills, then fix what the review finds.
+The motion contract is now `docs/DESIGN-RULES.md` § Motion; anything Phase 5 changes should be
+measured against it rather than re-derived.
 

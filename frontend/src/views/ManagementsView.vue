@@ -193,7 +193,11 @@ async function remove(row) {
             </tr>
           </tbody>
           <tbody v-else>
-            <tr v-for="row in store.rows" :key="row.id">
+            <tr
+              v-for="(row, index) in store.rows"
+              :key="row.id"
+              :style="{ '--i': Math.min(index, 6) }"
+            >
               <td class="cell-code" data-label="Code">{{ row.code }}</td>
               <td data-label="Name"><span class="clamp-2">{{ row.name }}</span></td>
               <td data-label="Site">{{ row.site }}</td>

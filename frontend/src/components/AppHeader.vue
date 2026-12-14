@@ -102,7 +102,9 @@ async function switchRole(event) {
           :aria-pressed="ui.theme === 'dark'"
           @click="ui.toggleTheme()"
         >
-          <AppIcon :name="ui.theme === 'dark' ? 'sun' : 'moon'" />
+          <Transition name="icon-swap" mode="out-in">
+            <AppIcon :key="ui.theme" :name="ui.theme === 'dark' ? 'sun' : 'moon'" />
+          </Transition>
         </button>
 
         <button

@@ -16,8 +16,8 @@ numbers — every figure comes from the API.
   no glow, no gradient, no nested cards, no decorative dots, no emoji, no icon library.
 - Type is IBM Plex Sans (industrial/engineering heritage, tabular figures) with IBM Plex Mono for
   order codes and job ids only. Self-hosted woff2, `font-display: swap`.
-- Motion is Phase 4b's job. Phase 4a ships no animation beyond the 120 ms `:active` press and a
-  `prefers-reduced-motion` kill switch.
+- Motion is a separate pass (4b): press feedback, entrances, dialogs, drawer, toasts and the
+  status badge, all under 300 ms. The full contract is the Motion section below.
 
 ## Tokens (`frontend/src/styles/tokens.css`)
 
@@ -68,6 +68,31 @@ numbers — every figure comes from the API.
 - A pill badge above a heading, a status dot that marks nothing, a coloured left stripe, a fake
   terminal, a stat card with a delta nobody measured.
 - Buttons that only toast, links to pages that do not exist, filters that do not filter.
+
+## Motion (`frontend/src/styles/main.css`, tokens in `tokens.css`)
+
+- Tokens: `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-overshoot:
+  cubic-bezier(0.34, 1.56, 0.64, 1)`, `--motion-press: 140ms`, `--motion-ui: 180ms`,
+  `--motion-overlay: 260ms`. Nothing runs longer than 300 ms.
+- Only `transform`, `opacity` and `filter` animate. Colour is never transitioned; hover changes
+  land instantly. No `transition: all`, no `linear`, no keyframe on a gesture-driven element.
+- Press: `scale(0.97)` on `:active` for buttons, icon buttons, tabs and nav links.
+- Entrance: KPI cards and table rows rise 8 px / fade, 25 ms stagger capped at seven items; rows
+  fade only, because a transform on a `<tr>` fights `border-collapse`.
+- Badge: the label is keyed by status, so a change re-mounts it and plays a 4 px arc with a slight
+  rotation; Completed adds a check that pops in on the overshoot curve.
+- Dialogs scale from center (a modal has no trigger to grow from); the notification drawer slides
+  from the right edge, where its bell lives. The scrim fades with it.
+- Toasts use `<TransitionGroup>`, enter and leave through their anchored edge (top-right on desktop,
+  bottom on phones), and FLIP-animate when a new one pushes the stack down.
+- Theme toggle: the outgoing icon blurs out 4 px, the incoming one resolves. 140 ms each way.
+- Routes cross-fade through the View Transitions API, wired in `main.js`; a plain push is the
+  fallback when the browser lacks it or reduced motion is on.
+- Phones (below 1024 px): hold an order card 550 ms to fire its primary status action. The card
+  scales down while held, and the visible buttons stay the real control. No haptics: Chrome logs a
+  console intervention for `navigator.vibrate` until the frame has been tapped.
+- `prefers-reduced-motion: reduce` flattens every transition and animation, including the view
+  transition pseudo-elements, which the universal selector cannot reach.
 
 ## Per-page checklist
 

@@ -18,7 +18,13 @@ const cards = computed(() => [
 <template>
   <section class="kpi-grid" aria-labelledby="kpi-heading">
     <h2 id="kpi-heading" class="visually-hidden">Order summary</h2>
-    <div v-for="card in cards" :key="card.key" class="kpi-card" :data-testid="`kpi-${card.key}`">
+    <div
+      v-for="(card, index) in cards"
+      :key="card.key"
+      class="kpi-card"
+      :data-testid="`kpi-${card.key}`"
+      :style="{ '--i': Math.min(index, 6) }"
+    >
       <p class="kpi-card__label">{{ card.label }}</p>
       <SkeletonLoader v-if="loading" height="1.75rem" width="3rem" />
       <p v-else class="kpi-card__value">

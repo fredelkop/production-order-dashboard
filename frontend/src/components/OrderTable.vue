@@ -1,4 +1,5 @@
 <script setup>
+import { onBeforeUnmount, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import PriorityBadge from './PriorityBadge.vue';
 import StatusBadge from './StatusBadge.vue';
@@ -17,6 +18,41 @@ const props = defineProps({
 const emit = defineEmits(['update-status', 'clone']);
 
 const today = todayInKL(serverNow());
+
+// Touch affordance: hold a card for 550ms to move the order along. The buttons stay the
+// primary control; this only adds the gesture the spec asks for on phones.
+const LONG_PRESS_MS = 550;
+const holdingId = ref(null);
+let holdTimer = null;
+let holdOrigin = null;
+
+function clearHold() {
+  clearTimeout(holdTimer);
+  holdTimer = null;
+  holdOrigin = null;
+  holdingId.value = null;
+}
+
+function onRowPointerDown(event, order) {
+  if (event.pointerType === 'mouse' || event.target.closest('button')) return;
+  if (props.busyId === order.id || !actionsFor(order).length) return;
+  holdOrigin = { x: event.clientX, y: event.clientY };
+  holdingId.value = order.id;
+  holdTimer = setTimeout(() => {
+    const action = actionsFor(order)[0];
+    clearHold();
+    if (!action) return;
+    emit('update-status', order, action.status);
+  }, LONG_PRESS_MS);
+}
+
+function onRowPointerMove(event) {
+  if (!holdOrigin) return;
+  const moved = Math.hypot(event.clientX - holdOrigin.x, event.clientY - holdOrigin.y);
+  if (moved > 8) clearHold();
+}
+
+onBeforeUnmount(clearHold);
 
 function actionsFor(order) {
   if (order.status === 'Pending') {
@@ -64,7 +100,18 @@ function overdue(order) {
           </tr>
         </tbody>
         <tbody v-else>
-          <tr v-for="order in rows" :key="order.id" :data-order-code="order.order_code">
+          <tr
+            v-for="(order, index) in rows"
+            :key="order.id"
+            :data-order-code="order.order_code"
+            :class="{ 'is-holding': holdingId === order.id }"
+            :style="{ '--i': Math.min(index, 6) }"
+            @pointerdown="onRowPointerDown($event, order)"
+            @pointermove="onRowPointerMove"
+            @pointerup="clearHold"
+            @pointercancel="clearHold"
+            @pointerleave="clearHold"
+          >
             <td class="cell-code" data-label="Order ID">{{ order.order_code }}</td>
             <td class="table__product" data-label="Product">
               <span class="clamp-2">{{ order.product_name }}</span>

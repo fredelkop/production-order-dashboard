@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import OrderTable from '../src/components/OrderTable.vue';
 
@@ -90,6 +90,20 @@ describe('OrderTable', () => {
     const wrapper = mountTable({ canWrite: false, isAdmin: false });
     expect(wrapper.find('button[aria-label="Start order PO-000001"]').exists()).toBe(true);
     expect(wrapper.find('button[aria-label^="Clone order"]').exists()).toBe(false);
+  });
+
+  it('fires the next status on a touch long press and ignores a mouse press', async () => {
+    vi.useFakeTimers();
+    const wrapper = mountTable();
+
+    await wrapper.find('tbody tr').trigger('pointerdown', { pointerType: 'mouse' });
+    vi.advanceTimersByTime(600);
+    expect(wrapper.emitted('update-status')).toBeUndefined();
+
+    await wrapper.find('tbody tr').trigger('pointerdown', { pointerType: 'touch' });
+    vi.advanceTimersByTime(600);
+    vi.useRealTimers();
+    expect(wrapper.emitted('update-status')[0]).toEqual([orders[0], 'In Progress']);
   });
 
   it('shows skeleton rows while loading and an empty state when there are no rows', () => {

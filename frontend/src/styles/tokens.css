@@ -68,7 +68,13 @@
   --header-height: 4rem;
   --container: 78rem;
   --control-height: 2.75rem;
-  --ease-press: 120ms cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* Motion. Nothing over 300ms; only transform, opacity and filter animate. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-press: 140ms; /* press feedback, tabs, high-frequency controls */
+  --motion-ui: 180ms; /* badges, icons, list and page entrances */
+  --motion-overlay: 260ms; /* dialogs, drawer, toasts */
 }
 
 :root[data-theme='dark'] {

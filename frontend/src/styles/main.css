@@ -601,10 +601,11 @@ svg {
   white-space: nowrap;
   text-box-trim: trim-both;
   text-box-edge: cap alphabetic;
+  transition: transform var(--motion-press) var(--ease-out);
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
 .btn[disabled] {
@@ -1227,6 +1228,202 @@ svg {
   color: var(--text);
 }
 
+/* Motion. Durations come from the tokens; only transform, opacity and filter animate. */
+
+.icon-btn,
+.tab,
+.nav-link,
+.toast__close {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+
+.icon-btn:active,
+.tab:active,
+.nav-link:active,
+.toast__close:active {
+  transform: scale(0.97);
+}
+
+/* Group entrances: KPI cards and the first rows of any table, 25ms apart, capped at 7. */
+.kpi-card,
+.empty {
+  animation: motion-rise var(--motion-ui) var(--ease-out) both;
+}
+
+.kpi-card {
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+.table tbody tr {
+  animation: motion-fade var(--motion-ui) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A status swap sweeps along a short arc; Completed adds a check that pops in. */
+.badge__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  animation: badge-arc var(--motion-ui) var(--ease-out) both;
+}
+
+.badge__check {
+  animation: check-pop var(--motion-ui) var(--ease-overshoot) both;
+}
+
+@keyframes badge-arc {
+  from {
+    opacity: 0;
+    transform: translate(4px, -3px) rotate(-4deg) scale(0.94);
+  }
+}
+
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* Dialogs scale in, the drawer slides from the edge that holds its trigger. */
+.dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: center;
+  transition:
+    opacity var(--motion-overlay) var(--ease-out),
+    transform var(--motion-overlay) var(--ease-out),
+    display var(--motion-overlay) allow-discrete,
+    overlay var(--motion-overlay) allow-discrete;
+}
+
+.dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dialog--drawer {
+  opacity: 0;
+  transform: translateX(100%);
+  transform-origin: 100% 50%;
+}
+
+.dialog--drawer[open] {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  .dialog--drawer[open] {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+.dialog::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--motion-overlay) var(--ease-out),
+    display var(--motion-overlay) allow-discrete,
+    overlay var(--motion-overlay) allow-discrete;
+}
+
+.dialog:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Toasts enter and leave through the edge they are anchored to. */
+.toast-enter-active,
+.toast-leave-active,
+.toast-move {
+  transition:
+    opacity var(--motion-overlay) var(--ease-out),
+    transform var(--motion-overlay) var(--ease-out);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+@media (max-width: 639px) {
+  .toast-enter-from,
+  .toast-leave-to {
+    transform: translateY(16px);
+  }
+}
+
+/* Theme icon swap: the outgoing icon blurs out, the incoming one resolves. */
+.icon-swap-enter-active,
+.icon-swap-leave-active {
+  transition:
+    opacity var(--motion-press) var(--ease-out),
+    filter var(--motion-press) var(--ease-out);
+}
+
+.icon-swap-enter-from,
+.icon-swap-leave-to {
+  opacity: 0;
+  filter: blur(4px);
+}
+
+/* Route changes cross-fade through the View Transitions API (see main.js). */
+::view-transition-old(root) {
+  animation: view-out 140ms var(--ease-out) both;
+}
+
+::view-transition-new(root) {
+  animation: view-in 200ms var(--ease-out) both;
+}
+
+@keyframes view-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Long-press on a mobile order card holds it still before the status moves. */
+@media (max-width: 1023px) {
+  .table tbody tr {
+    transition: transform var(--motion-press) var(--ease-out);
+  }
+
+  .table tbody tr.is-holding {
+    transform: scale(0.985);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1235,5 +1432,17 @@ svg {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+
+  /* View transition pseudo-elements sit outside the document, so * never reaches them. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+
+  /* A 0.01ms transition still costs a frame, so dialogs open instantly instead. */
+  .dialog,
+  .dialog::backdrop {
+    transition: none !important;
   }
 }

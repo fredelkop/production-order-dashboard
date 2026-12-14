@@ -44,7 +44,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | E7 | Deep health and monitor | P2 | `controllers/healthController.js`, `infrastructure/healthMonitor.js` | `backend/tests/securityAndResilience.test.js` (health shape) | verified |
 | E8 | Management CRUD page, RBAC | P2 | `controllers/managementController.js`, `views/ManagementsView.vue` | `backend/tests/securityAndResilience.test.js` (CRUD + RBAC); manual create/edit/delete with the themed confirm | verified |
 | E9 | Design-system craft rules (spec 04a) | P1 | `docs/DESIGN-RULES.md`, `styles/*.css`, `index.html` | `npm run build`; manual light/dark, 390/900/1024/1440 px, AA token audit. Phase 5 review pending | built |
-| E10 | Motion rules (spec 04b) | P2 | `styles/main.css`, components | Phase 5 review | planned |
+| E10 | Motion rules (spec 04b) | P2 | `styles/main.css` (motion block), `tokens.css` (motion tokens), `components/StatusBadge.vue`, `FlashAlertContainer.vue`, `AppHeader.vue`, `KpiSummaryBar.vue`, `OrderTable.vue`, `main.js` (view transitions) | `frontend/tests/OrderTable.spec.js` (touch long press); browser: entrance/dialog/toast transitions measured, reduced motion at 0.01 ms and an instant dialog, card long press changed status, 158 frames mean 6.3 ms | verified |
 
 ## Spec rules beyond Task.txt
 
@@ -52,7 +52,7 @@ Status values: planned → built → verified. Evidence means a command that was
 |---|---|---|---|---|---|
 | S1 | Response envelope `{success,data,meta,message}` / error `{success:false,message,errors,correlationId}` | P0 | `controllers/*`, `middleware/errorHandler.js` | `backend/tests/orders.test.js` (envelope shape) | verified |
 | S2 | `Asia/Kuala_Lumpur` business time, UTC storage, `X-Server-Time` header | P0 | `services/orderService.js` (day helper), `app.js` | `backend/tests/priority.test.js` (TZ cases), header check | verified |
-| S3 | WCAG AA, `prefers-reduced-motion`, motion < 300 ms | P0 | `styles/tokens.css`, `styles/main.css` (reduced-motion kill switch) | Manual AA token audit in `DESIGN-RULES.md`; reduced-motion rule present. Phase 5 review pending | built |
+| S3 | WCAG AA, `prefers-reduced-motion`, motion < 300 ms | P0 | `styles/tokens.css`, `styles/main.css` (reduced-motion block) | Manual AA token audit in `DESIGN-RULES.md`; browser check with reduced motion emulated (animation durations 0.01 ms, dialogs and view transitions off) and with it off (dialog 260 ms). Phase 5 review pending | built |
 | S4 | Layers: no SQL in controllers, no URL building in components | P0 | `repositories/*`, `controllers/*`, `frontend/src/api/client.js` | `npm run lint` (exit 0); API calls only through `api/client.js` | verified |
 | S5 | `/api/v1` canonical with `/api` alias; `AUTH_ENABLED=false` escape hatch | P1 | `routes/apiRoutes.js`, `config/env.js` | `backend/tests/orders.test.js` (alias), `securityAndResilience.test.js` (bypass) | verified |
 | S6 | Priority formula and tiers from spec §7 | P1 | `services/orderService.js` | `backend/tests/priority.test.js` | verified |

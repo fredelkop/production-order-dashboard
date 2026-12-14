@@ -7,7 +7,7 @@ const ICONS = { success: 'check', error: 'alert', info: 'info' };
 </script>
 
 <template>
-  <div class="toasts" aria-live="polite" aria-atomic="false">
+  <TransitionGroup tag="div" name="toast" class="toasts" aria-live="polite" aria-atomic="false">
     <div
       v-for="alert in ui.alerts"
       :key="alert.id"
@@ -29,5 +29,5 @@ const ICONS = { success: 'check', error: 'alert', info: 'info' };
         <AppIcon name="close" :size="14" />
       </button>
     </div>
-  </div>
+  </TransitionGroup>
 </template>
