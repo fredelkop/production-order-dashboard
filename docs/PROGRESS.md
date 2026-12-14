@@ -7,7 +7,7 @@
 | 3 Backend tests | done (2026-12-15) | 0528b26 | 78 tests, 4 suites: orders (clone, idempotency, sort, paging, 409), security/resilience (auth, refresh replay, CSRF, RBAC, managements, DLQ, health, SSE ticket, 429), chaos (retry, DLQ landing, breaker, queue overflow). |
 | 4a Frontend build | done (2026-12-15) | b55ffaf | Vue 3 SPA against the live API: tokens + styles, stores, api client, order table/form, KPI bar, search and filters, clone, theme, notification drawer, Managements CRUD, DLQ, SSE + long-poll. 10 frontend tests, build 113 modules in 179 ms. |
 | 4b Motion pass | done (2026-12-15) | c9a4cc4 | Tokens + press, KPI/row entrances, badge arc and check, dialog/drawer via `@starting-style`, toast `<TransitionGroup>`, icon swap, route view transitions, 550ms card long press. 11 frontend tests; browser checks for both reduced-motion states. |
-| 5 Verify and review | done (2026-12-15) | | 16 frontend tests; lint, build; browser pass on the production build: 0 console errors, create/status/theme/keyboard flows, axe 0 serious or critical on 7 scans, no horizontal scroll at 375/1280, CLS 0.000 throttled; Lighthouse 100/100/100. Warning badge AA, CLS, favicon 404 and 7 antislop findings fixed. |
+| 5 Verify and review | done (2026-12-15) | a4f129d | 16 frontend tests; lint, build; browser pass on the production build: 0 console errors, create/status/theme/keyboard flows, axe 0 serious or critical on 7 scans, no horizontal scroll at 375/1280, CLS 0.000 throttled; Lighthouse 100/100/100. Warning badge AA, CLS, favicon 404 and 7 antislop findings fixed. |
 | 6 README and AI log | not started | | |
 | 7 Final audit | not started | | |
 
