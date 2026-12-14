@@ -5,7 +5,7 @@
 | 1 Scaffold | done (2026-12-14) | c61eb41 | Plan, traceability, workspaces, lint, CI. Versions verified current. |
 | 2 Backend core (A P0, B P1, C P2) | done (2026-12-14) | 3474a9f | Steps A, B and C all built. 41 backend tests pass; every contract endpoint smoke-tested against a file database. |
 | 3 Backend tests | done (2026-12-15) | 0528b26 | 78 tests, 4 suites: orders (clone, idempotency, sort, paging, 409), security/resilience (auth, refresh replay, CSRF, RBAC, managements, DLQ, health, SSE ticket, 429), chaos (retry, DLQ landing, breaker, queue overflow). |
-| 4a Frontend build | done (2026-12-15) | pending | Vue 3 SPA against the live API: tokens + styles, stores, api client, order table/form, KPI bar, search and filters, clone, theme, notification drawer, Managements CRUD, DLQ, SSE + long-poll. 10 frontend tests, build 113 modules in 179 ms. |
+| 4a Frontend build | done (2026-12-15) | b55ffaf | Vue 3 SPA against the live API: tokens + styles, stores, api client, order table/form, KPI bar, search and filters, clone, theme, notification drawer, Managements CRUD, DLQ, SSE + long-poll. 10 frontend tests, build 113 modules in 179 ms. |
 | 4b Motion pass | not started | | |
 | 5 Verify and review | not started | | |
 | 6 README and AI log | not started | | |
