@@ -66,4 +66,4 @@ rate limited 429 retry-after 55
 
 ## Human changes
 
-Pending: the user supplies the final output export for this phase.
+2026-12-15 — human confirmed "Phase 2 done" with `/export`; no code or copy edits requested. The output above was accepted as-is; commits `3474a9f` (backend P0–P2) and `0089f67` (progress hash) stand.
