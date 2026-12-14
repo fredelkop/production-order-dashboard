@@ -1,0 +1,62 @@
+# Requirements traceability
+
+Status values: planned → built → verified. Evidence means a command that was actually run.
+
+## Task.txt and optional features
+
+| ID | Source line (Task.txt) | Tier | File(s) | Test or command | Status |
+|---|---|---|---|---|---|
+| T1 | Vue 3 single-page dashboard | P0 | `frontend/src/App.vue`, `main.js`, `views/DashboardView.vue` | `npm run build -w frontend` | planned |
+| T2 | Order list columns: Order ID, Product Name, Quantity, Status, Due Date | P0 | `frontend/src/components/OrderTable.vue` | `frontend/tests/OrderTable.spec.js` | planned |
+| T3 | Create form: Product Name, numeric Quantity, date picker | P0 | `frontend/src/components/OrderForm.vue` | `frontend/tests/OrderForm.spec.js` | planned |
+| T4 | Button to update status (Pending ↔ In Progress, advance to Completed) | P0 | `components/OrderTable.vue`, `stores/order.js`, `controllers/orderController.js` | `backend/tests/orders.test.js` (PATCH cases) | planned |
+| T5 | Responsive UI | P0 | `styles/tokens.css`, `styles/main.css` | `npm run build`, manual 360 px / 1440 px | planned |
+| T6 | Accessibility: keyboard navigation, ARIA labels | P0 | `components/*.vue`, `views/*.vue` | `npm run lint`, Phase 5 a11y review | planned |
+| T7 | Pinia state management | P0 | `frontend/src/stores/order.js`, `stores/ui.js` | `OrderForm.spec.js` (store mock) | planned |
+| T8 | Express REST API: GET, POST, PATCH /api/orders | P0 | `routes/apiRoutes.js`, `controllers/orderController.js`, `services/orderService.js` | `backend/tests/orders.test.js` | planned |
+| T9 | Input validation (quantity positive integer, due date valid) | P0 | `middleware/validateRequest.js`, `services/orderService.js` | `backend/tests/orders.test.js` (400 cases) | planned |
+| T10 | SQLite storage | P0 | `config/db.js`, `migrations/001_init.sql`, `repositories/orderRepository.js` | `backend/tests/orders.test.js` (`:memory:`) | planned |
+| T11 | Error handling with status codes and messages | P0 | `middleware/errorHandler.js`, `config/env.js` | `backend/tests/orders.test.js` (404/409/500) | planned |
+| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js` | `npm test -w backend` | planned |
+| T13 | Frontend test (order list render) | P0 | `frontend/tests/OrderTable.spec.js`, `OrderForm.spec.js` | `npm test -w frontend` | planned |
+| T14 | Testing strategy in docs | P0 | `README.md` (Testing strategy) | Phase 6 review | planned |
+| T15 | Scalability for thousands of orders | P0 | `repositories/orderRepository.js` (indexes, pagination), `README.md` | `docs/schema.sql` index review | planned |
+| T16 | Docs: microservices / distributed extension | P0 | `README.md` (Architecture, Roadmap) | Phase 6 review | planned |
+| T17 | README: setup instructions | P0 | `README.md` | `npm run setup && npm run dev` | planned |
+| T18 | README: technical choices and library justification | P0 | `README.md` (Tech choices table), `docs/PLAN.md` | Phase 6 review | planned |
+| T19 | README: architecture overview | P0 | `README.md`, `docs/PLAN.md` (module map) | Phase 6 review | planned |
+| T20 | README: scalability approach and improvements | P0 | `README.md` | Phase 6 review | planned |
+| T21 | README: assumptions | P0 | `README.md` | Phase 6 review | planned |
+| T22 | Stakeholder paragraph (80% automation) | P0 | `README.md` | Phase 6 review | planned |
+| T23 | Database schema and seed data | P0 | `docs/schema.sql`, `migrations/001_init.sql`, `config/seed.js` | `backend/tests/orders.test.js` (seed + non-test guard) | planned |
+| T24 | AI Usage Log (prompt, output, how used) | P0 | `README.md`, `docs/ai-log/phase-*.md` | Phase 6 review | planned |
+| T25 | Clean, modular, consistent code | P0 | whole repo (layer rule below) | `npm run lint` | planned |
+| T26 | Public repo, README link, live URL | P0 | `README.md` | user-owned (repo push) | planned |
+| T27 | Optional: JWT auth + RBAC | P1 | `services/authService.js`, `middleware/authMiddleware.js`, `rbacMiddleware.js` | `backend/tests/securityAndResilience.test.js` | planned |
+| T28 | Optional: AI priority score | P1 | `services/orderService.js` (`calculatePriority`) | `backend/tests/priority.test.js` | planned |
+| T29 | Optional: deployment and live URL | P1 | `README.md` (Deploy) | manual | planned |
+| E1 | Clone order | P1 | `controllers/orderController.js`, `services/orderService.js` | `backend/tests/orders.test.js` (clone) | planned |
+| E2 | Optimistic locking, idempotency | P1 | `middleware/idempotency.js`, `repositories/orderRepository.js` | `backend/tests/securityAndResilience.test.js` | planned |
+| E3 | Light and dark theme | P1 | `styles/tokens.css`, `stores/ui.js`, `components/AppHeader.vue` | `npm run build`, manual both themes | planned |
+| E4 | SSE and long-poll | P2 | `infrastructure/eventBus.js`, `controllers/eventController.js`, `routes/apiRoutes.js`, `composables/useRealtimeSync.js` | `backend/tests/securityAndResilience.test.js` (stream) | planned |
+| E5 | Job queue, backoff, DLQ, DLQ page | P2 | `infrastructure/jobQueue.js`, `dlqRepository.js`, `views/FailedJobsDlqView.vue` | `backend/tests/chaos.test.js`, `securityAndResilience.test.js` | planned |
+| E6 | Circuit breaker, chaos test | P2 | `infrastructure/circuitBreaker.js` | `backend/tests/chaos.test.js` | planned |
+| E7 | Deep health and monitor | P2 | `controllers/healthController.js`, `infrastructure/healthMonitor.js` | `backend/tests/securityAndResilience.test.js` | planned |
+| E8 | Management CRUD page, RBAC | P2 | `controllers/managementController.js`, `views/ManagementsView.vue` | `backend/tests/securityAndResilience.test.js` | planned |
+| E9 | Design-system craft rules (spec 04a) | P1 | `docs/DESIGN-RULES.md`, `styles/*.css` | Phase 5 review | planned |
+| E10 | Motion rules (spec 04b) | P2 | `styles/main.css`, components | Phase 5 review | planned |
+
+## Spec rules beyond Task.txt
+
+| ID | Rule (00-overview / phase spec) | Tier | File(s) | Test or command | Status |
+|---|---|---|---|---|---|
+| S1 | Response envelope `{success,data,meta,message}` / error `{success:false,message,errors,correlationId}` | P0 | `controllers/*`, `middleware/errorHandler.js` | `backend/tests/orders.test.js` (envelope shape) | planned |
+| S2 | `Asia/Kuala_Lumpur` business time, UTC storage, `X-Server-Time` header | P0 | `services/orderService.js` (day helper), `app.js` | `backend/tests/priority.test.js` (TZ cases), header check | planned |
+| S3 | WCAG AA, `prefers-reduced-motion`, motion < 300 ms | P0 | `styles/tokens.css`, `styles/main.css` | Phase 5 review | planned |
+| S4 | Layers: no SQL in controllers, no URL building in components | P0 | `repositories/*`, `controllers/*`, `frontend/src/api/client.js` | `npm run lint`, code review | planned |
+| S5 | `/api/v1` canonical with `/api` alias; `AUTH_ENABLED=false` escape hatch | P1 | `routes/apiRoutes.js`, `config/env.js` | `backend/tests/securityAndResilience.test.js` | planned |
+| S6 | Priority formula and tiers from spec §7 | P1 | `services/orderService.js` | `backend/tests/priority.test.js` | planned |
+
+## Deferred (README roadmap, not built)
+
+Distributed lock / leader election, encryption at rest, list virtualisation, PostgreSQL partitioning, read replicas — all meaningless on a single SQLite node. See `README.md` → Deferred / Roadmap.

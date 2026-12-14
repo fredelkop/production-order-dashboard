@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+.agents/
+*.md
+backend/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+docs/ai-log/

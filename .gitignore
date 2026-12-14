@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# SQLite databases
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+backend/data/
+
+# Logs and editor noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

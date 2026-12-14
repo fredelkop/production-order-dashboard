@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["@dietrichgebert/ponytail", "@upstash/context7-opencode"],
+  "provider": {
+    "tokenrouter": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "TokenRouter",
+      "options": {
+        "baseURL": "<TOKENROUTER_BASE_URL>",
+        "apiKey": "{env:TOKENROUTER_API_KEY}"
+      },
+      "models": {
+        "<deepseek-model-id>": {
+          "name": "DeepSeek",
+          "limit": { "context": 200000, "output": 32000 }
+        }
+      }
+    }
+  }
+}
