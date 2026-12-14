@@ -7,18 +7,18 @@ Status values: planned → built → verified. Evidence means a command that was
 | ID | Source line (Task.txt) | Tier | File(s) | Test or command | Status |
 |---|---|---|---|---|---|
 | T1 | Vue 3 single-page dashboard | P0 | `frontend/src/App.vue`, `main.js`, `views/DashboardView.vue` | `npm run build -w frontend` (113 modules, exit 0); routes loaded in the browser | verified |
-| T2 | Order list columns: Order ID, Product Name, Quantity, Status, Due Date | P0 | `frontend/src/components/OrderTable.vue` | `frontend/tests/OrderTable.spec.js` (5 tests: headers, captions, badges, actions) | verified |
-| T3 | Create form: Product Name, numeric Quantity, date picker | P0 | `frontend/src/components/OrderForm.vue` | `frontend/tests/OrderForm.spec.js` (5 tests: labels, payload, errors, disabled, clone) | verified |
+| T2 | Order list columns: Order ID, Product Name, Quantity, Status, Due Date | P0 | `frontend/src/components/OrderTable.vue` | `frontend/tests/OrderTable.spec.js` (8 tests: headers, `scope="col"`, captions, badges, tabular cells, actions, clone emit) | verified |
+| T3 | Create form: Product Name, numeric Quantity, date picker | P0 | `frontend/src/components/OrderForm.vue` | `frontend/tests/OrderForm.spec.js` (8 tests: labels, payload, errors, blur validation, ready indicator, disabled, optimistic retry, clone) | verified |
 | T4 | Button to update status (Pending ↔ In Progress, advance to Completed) | P0 | `components/OrderTable.vue`, `stores/order.js`, `controllers/orderController.js` | `frontend/tests/OrderTable.spec.js` (action labels and emitted status) + `backend/tests/orders.test.js` (PATCH cases); manual PO-000001 → In Progress | verified |
 | T5 | Responsive UI | P0 | `styles/tokens.css`, `styles/main.css` | `npm run build`; manual 390 px, 900 px, 1024 px, 1440 px. `scrollWidth 375 = clientWidth 375`, targets 44×44 | verified |
-| T6 | Accessibility: keyboard navigation, ARIA labels | P0 | `components/*.vue`, `views/*.vue` | `npm run lint`; manual keyboard create/status, `/` search, Esc close, focus-to-error, skip link. Phase 5 review pending | built |
+| T6 | Accessibility: keyboard navigation, ARIA labels | P0 | `components/*.vue`, `views/*.vue` | `npm run verify:ui -w frontend`: axe-core WCAG A+AA 0 violations on 7 scans (3 views × 2 themes, one at 375 px); keyboard `n` → product → quantity → due date → Esc; focus visible, skip link. `npm run lint` | verified |
 | T7 | Pinia state management | P0 | `frontend/src/stores/order.js`, `stores/ui.js`, `stores/auth.js`, `stores/management.js`, `stores/dlq.js` | `npm run build`; manual create, status rollback path, counts, filters through the stores | built |
 | T8 | Express REST API: GET, POST, PATCH /api/orders | P0 | `routes/apiRoutes.js`, `controllers/orderController.js`, `services/orderService.js` | `backend/tests/orders.test.js` | verified |
 | T9 | Input validation (quantity positive integer, due date valid) | P0 | `middleware/validateRequest.js`, `services/orderService.js` | `backend/tests/orders.test.js` (400 cases) | verified |
 | T10 | SQLite storage | P0 | `config/db.js`, `migrations/001_init.sql`, `repositories/orderRepository.js` | `backend/tests/orders.test.js` (`:memory:`) | verified |
 | T11 | Error handling with status codes and messages | P0 | `middleware/errorHandler.js`, `config/env.js` | `backend/tests/orders.test.js` (404/409/500) | verified |
-| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js`, `securityAndResilience.test.js`, `chaos.test.js` | `cd backend && npm test` (78 passing) | verified |
-| T13 | Frontend test (order list render) | P0 | `frontend/tests/OrderTable.spec.js`, `OrderForm.spec.js` | `npm test -w frontend` (2 files, 10 tests) | verified |
+| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js`, `securityAndResilience.test.js`, `chaos.test.js` | `npm test` at root (79 passing) | verified |
+| T13 | Frontend test (order list render) | P0 | `frontend/tests/OrderTable.spec.js`, `OrderForm.spec.js` | `npm test -w frontend` (2 files, 16 tests) | verified |
 | T14 | Testing strategy in docs | P0 | `README.md` (Testing strategy) | Phase 6 review | planned |
 | T15 | Scalability for thousands of orders | P0 | `repositories/orderRepository.js` (indexes, pagination), `README.md` | `docs/schema.sql` index review | planned |
 | T16 | Docs: microservices / distributed extension | P0 | `README.md` (Architecture, Roadmap) | Phase 6 review | planned |
@@ -43,7 +43,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | E6 | Circuit breaker, chaos test | P2 | `infrastructure/circuitBreaker.js` | `backend/tests/chaos.test.js` (open, half-open, recover, overflow 429) | verified |
 | E7 | Deep health and monitor | P2 | `controllers/healthController.js`, `infrastructure/healthMonitor.js` | `backend/tests/securityAndResilience.test.js` (health shape) | verified |
 | E8 | Management CRUD page, RBAC | P2 | `controllers/managementController.js`, `views/ManagementsView.vue` | `backend/tests/securityAndResilience.test.js` (CRUD + RBAC); manual create/edit/delete with the themed confirm | verified |
-| E9 | Design-system craft rules (spec 04a) | P1 | `docs/DESIGN-RULES.md`, `styles/*.css`, `index.html` | `npm run build`; manual light/dark, 390/900/1024/1440 px, AA token audit. Phase 5 review pending | built |
+| E9 | Design-system craft rules (spec 04a) | P1 | `docs/DESIGN-RULES.md`, `styles/*.css`, `index.html` | `npm run build`; axe AA on both themes; Lighthouse accessibility 100; 375/1280 no horizontal scroll; `anti-slop/audit-001-2026-12-15.md` (7 findings, all fixed) | verified |
 | E10 | Motion rules (spec 04b) | P2 | `styles/main.css` (motion block), `tokens.css` (motion tokens), `components/StatusBadge.vue`, `FlashAlertContainer.vue`, `AppHeader.vue`, `KpiSummaryBar.vue`, `OrderTable.vue`, `main.js` (view transitions) | `frontend/tests/OrderTable.spec.js` (touch long press); browser: entrance/dialog/toast transitions measured, reduced motion at 0.01 ms and an instant dialog, card long press changed status, 158 frames mean 6.3 ms | verified |
 
 ## Spec rules beyond Task.txt
@@ -52,7 +52,7 @@ Status values: planned → built → verified. Evidence means a command that was
 |---|---|---|---|---|---|
 | S1 | Response envelope `{success,data,meta,message}` / error `{success:false,message,errors,correlationId}` | P0 | `controllers/*`, `middleware/errorHandler.js` | `backend/tests/orders.test.js` (envelope shape) | verified |
 | S2 | `Asia/Kuala_Lumpur` business time, UTC storage, `X-Server-Time` header | P0 | `services/orderService.js` (day helper), `app.js` | `backend/tests/priority.test.js` (TZ cases), header check | verified |
-| S3 | WCAG AA, `prefers-reduced-motion`, motion < 300 ms | P0 | `styles/tokens.css`, `styles/main.css` (reduced-motion block) | Manual AA token audit in `DESIGN-RULES.md`; browser check with reduced motion emulated (animation durations 0.01 ms, dialogs and view transitions off) and with it off (dialog 260 ms). Phase 5 review pending | built |
+| S3 | WCAG AA, `prefers-reduced-motion`, motion < 300 ms | P0 | `styles/tokens.css`, `styles/main.css` (reduced-motion block) | axe 0 violations on 7 scans; `--badge-warning-text` moved to `#92400E` (6.11:1 on the composited tint); reduced motion emulated (0.01 ms, dialogs and view transitions off), dialog 260 ms with motion on; `review-animations` verdict Approve | verified |
 | S4 | Layers: no SQL in controllers, no URL building in components | P0 | `repositories/*`, `controllers/*`, `frontend/src/api/client.js` | `npm run lint` (exit 0); API calls only through `api/client.js` | verified |
 | S5 | `/api/v1` canonical with `/api` alias; `AUTH_ENABLED=false` escape hatch | P1 | `routes/apiRoutes.js`, `config/env.js` | `backend/tests/orders.test.js` (alias), `securityAndResilience.test.js` (bypass) | verified |
 | S6 | Priority formula and tiers from spec §7 | P1 | `services/orderService.js` | `backend/tests/priority.test.js` | verified |

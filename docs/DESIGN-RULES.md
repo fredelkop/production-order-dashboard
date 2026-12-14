@@ -26,9 +26,12 @@ numbers — every figure comes from the API.
   `#CBD5E1`; subtle `#64748B` / `#94A3B8`.
 - Primary `#2563EB` / `#3B82F6`; on-primary `#FFFFFF` / `#0B0F19`; secondary `#475569` / `#94A3B8`;
   success `#059669` / `#10B981`; warning `#D97706` / `#F59E0B`; danger `#DC2626` / `#EF4444`.
-- AA adjustments recorded: badge text uses `#047857` (success), `#B45309` (warning), `#B91C1C`
+- AA adjustments recorded: badge text uses `#047857` (success), `#92400E` (warning), `#B91C1C`
   (danger), `#1D4ED8` (primary) on tinted light backgrounds because `#059669`, `#D97706` and
-  `#DC2626` fall below 4.5:1 as small text on white. Dark badges use `#6EE7B7`, `#FCD34D`, `#FCA5A5`,
+  `#DC2626` fall below 4.5:1 as small text on white. The badge tint is 10–14% alpha over white, so
+  measure against the composited colour (`#E1F2ED` success, `#FAECDC` warning, `#FCE9E9` danger,
+  `#E9EFFD` progress), not against pure white: `#B45309` on that warning tint is 4.33:1 and was
+  replaced by `#92400E` (6.11:1). Dark badges use `#6EE7B7`, `#FCD34D`, `#FCA5A5`,
   `#93C5FD` on `#111827`.
 - Borders are alpha only: `rgb(15 23 42 / 0.10)` subtle, `/ 0.18` strong; dark `rgb(248 250 252 /
   0.10)` and `/ 0.18`. Never a hex border.

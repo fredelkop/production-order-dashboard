@@ -148,12 +148,6 @@ function overdue(order) {
                 >
                   <AppIcon name="copy" />
                 </button>
-                <span
-                  v-if="!canWrite && actionsFor(order).length === 0"
-                  class="subtle"
-                  aria-hidden="true"
-                  >—</span
-                >
               </div>
             </td>
           </tr>
@@ -161,7 +155,9 @@ function overdue(order) {
       </table>
     </div>
     <div v-else class="empty">
-      <p class="prose"><strong>{{ emptyTitle }}</strong></p>
+      <p class="prose">
+        <strong>{{ emptyTitle }}</strong>
+      </p>
       <p class="prose">{{ emptyMessage }}</p>
     </div>
     <slot name="footer" />

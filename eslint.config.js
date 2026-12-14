@@ -32,6 +32,11 @@ export default [
     languageOptions: { globals: { ...globals.browser } },
   },
   {
+    // Verification scripts run in Node but their page.evaluate callbacks execute in the browser.
+    files: ['**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['backend/tests/**/*.js'],
     languageOptions: { globals: { ...globals.jest } },
   },

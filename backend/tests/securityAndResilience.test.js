@@ -333,11 +333,16 @@ describe('dead-letter queue', () => {
     expect(list.body.meta.total).toBe(1);
     expect(list.body.data[0]).toMatchObject({ id: dead.id, status: 'pending', attempts: 4 });
 
-    const retried = await request(app).post(`/api/admin/dlq/${dead.id}/retry`).set(auth).expect(200);
+    const retried = await request(app)
+      .post(`/api/admin/dlq/${dead.id}/retry`)
+      .set(auth)
+      .expect(200);
     expect(retried.body.data.status).toBe('retried');
 
     await request(app).delete(`/api/admin/dlq/${dead.id}`).set(auth).expect(200);
-    expect((await request(app).get('/api/admin/dlq').set(auth).expect(200)).body.meta.total).toBe(0);
+    expect((await request(app).get('/api/admin/dlq').set(auth).expect(200)).body.meta.total).toBe(
+      0,
+    );
 
     await request(app).post(`/api/admin/dlq/${dead.id}/retry`).set(auth).expect(404);
     await request(app).delete(`/api/admin/dlq/${dead.id}`).set(auth).expect(404);

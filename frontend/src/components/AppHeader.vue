@@ -54,7 +54,7 @@ async function switchRole(event) {
 <template>
   <header class="app-header">
     <div class="app-header__inner">
-      <RouterLink to="/" class="brand" aria-label="SuDu AI production orders, go to the dashboard">
+      <RouterLink to="/" class="brand">
         <span class="brand__name">SuDu AI</span>
         <span class="brand__label">Production orders</span>
       </RouterLink>
@@ -72,24 +72,13 @@ async function switchRole(event) {
       </nav>
 
       <div class="header__actions">
-        <span
-          class="status-chip"
-          role="status"
-          :aria-label="`${healthLabel}. ${healthDetail}`"
-          :title="healthDetail"
-        >
+        <span class="status-chip" role="status" :aria-label="healthLabel" :title="healthDetail">
           <span class="status-chip__dot" :class="DOT[ui.health.state] ?? ''" aria-hidden="true" />
           <span class="status-chip__text">{{ healthLabel }}</span>
         </span>
 
         <label class="visually-hidden" for="demo-role">Demo role</label>
-        <select
-          id="demo-role"
-          class="role-select"
-          :value="auth.activeEmail"
-          aria-label="Demo role"
-          @change="switchRole"
-        >
+        <select id="demo-role" class="role-select" :value="auth.activeEmail" @change="switchRole">
           <option v-for="account in DEMO_ACCOUNTS" :key="account.email" :value="account.email">
             {{ account.label }}
           </option>
@@ -98,7 +87,7 @@ async function switchRole(event) {
         <button
           type="button"
           class="icon-btn"
-          :aria-label="ui.theme === 'dark' ? 'Dark theme' : 'Light theme'"
+          aria-label="Dark theme"
           :aria-pressed="ui.theme === 'dark'"
           @click="ui.toggleTheme()"
         >

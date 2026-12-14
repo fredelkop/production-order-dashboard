@@ -25,12 +25,12 @@ const DATE_TIME = new Intl.DateTimeFormat('en-MY', {
 const NUMBER = new Intl.NumberFormat('en-MY');
 
 export function formatDate(value) {
-  if (!value) return '—';
+  if (!value) return '';
   return DATE.format(new Date(value));
 }
 
 export function formatDateTime(value) {
-  if (!value) return '—';
+  if (!value) return '';
   return DATE_TIME.format(new Date(value));
 }
 

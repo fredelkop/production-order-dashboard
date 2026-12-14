@@ -284,7 +284,10 @@ describe('GET /api/orders sorting, filtering and paging', () => {
 
   it('filters by status and searches product name or order code', async () => {
     const [first, second] = await seed();
-    await request(app).patch(`/api/orders/${second.id}`).send({ status: 'In Progress' }).expect(200);
+    await request(app)
+      .patch(`/api/orders/${second.id}`)
+      .send({ status: 'In Progress' })
+      .expect(200);
 
     const inProgress = await request(app)
       .get('/api/orders')
@@ -297,10 +300,7 @@ describe('GET /api/orders sorting, filtering and paging', () => {
     expect(byName.body.data).toHaveLength(1);
     expect(byName.body.data[0].product_name).toBe('Hydraulic Manifold Block');
 
-    const byCode = await request(app)
-      .get('/api/orders')
-      .query({ q: first.order_code })
-      .expect(200);
+    const byCode = await request(app).get('/api/orders').query({ q: first.order_code }).expect(200);
     expect(byCode.body.data).toHaveLength(1);
     expect(byCode.body.data[0].id).toBe(first.id);
   });

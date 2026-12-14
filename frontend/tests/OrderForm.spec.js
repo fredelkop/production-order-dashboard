@@ -50,6 +50,44 @@ describe('OrderForm', () => {
     wrapper.unmount();
   });
 
+  it('checks a field on blur, not while the user is still typing', async () => {
+    const wrapper = mount(OrderForm);
+    await wrapper.find('#order-quantity').setValue('2.5');
+    expect(wrapper.find('#order-quantity-error').exists()).toBe(false);
+
+    await wrapper.find('#order-quantity').trigger('blur');
+    expect(wrapper.find('#order-quantity-error').text()).toContain('whole number');
+    expect(wrapper.find('#order-quantity').attributes('aria-invalid')).toBe('true');
+
+    await wrapper.find('#order-quantity').setValue('25');
+    await wrapper.find('#order-quantity').trigger('blur');
+    expect(wrapper.find('#order-quantity-error').exists()).toBe(false);
+  });
+
+  it('shows a positive indicator once every field is valid', async () => {
+    const wrapper = mount(OrderForm);
+    expect(wrapper.text()).not.toContain('Ready to create');
+
+    await fillValid(wrapper);
+    expect(wrapper.find('.form__ok').text()).toBe('Ready to create');
+  });
+
+  it('submits optimistically and keeps the values for a retry after a failed save', async () => {
+    const wrapper = mount(OrderForm);
+    await fillValid(wrapper);
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.emitted('submit')).toHaveLength(1);
+
+    await wrapper.setProps({ pending: true });
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined();
+
+    await wrapper.setProps({ pending: false });
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('#order-productName').element.value).toBe('CNC Housing');
+    expect(wrapper.find('#order-quantity').element.value).toBe('250');
+    expect(wrapper.find('#order-dueDate').element.value).toBe('2030-03-15');
+  });
+
   it('rejects a fractional quantity and disables submit while pending', async () => {
     const wrapper = mount(OrderForm);
     await wrapper.find('#order-productName').setValue('Housing');
@@ -69,7 +107,11 @@ describe('OrderForm', () => {
   it('pre-fills from a clone seed', () => {
     const wrapper = mount(OrderForm, {
       props: {
-        initial: { productName: 'SMT PCB Controller Rev-D', quantity: '500', dueDate: '2030-02-01' },
+        initial: {
+          productName: 'SMT PCB Controller Rev-D',
+          quantity: '500',
+          dueDate: '2030-02-01',
+        },
         submitLabel: 'Create copy',
       },
     });

@@ -26,10 +26,12 @@ const cards = computed(() => [
       :style="{ '--i': Math.min(index, 6) }"
     >
       <p class="kpi-card__label">{{ card.label }}</p>
-      <SkeletonLoader v-if="loading" height="1.75rem" width="3rem" />
-      <p v-else class="kpi-card__value">
-        {{ card.value.toLocaleString('en-MY') }}
-      </p>
+      <div class="kpi-card__slot">
+        <SkeletonLoader v-if="loading" height="1.75rem" width="3rem" />
+        <p v-else class="kpi-card__value">
+          {{ card.value.toLocaleString('en-MY') }}
+        </p>
+      </div>
     </div>
   </section>
 </template>

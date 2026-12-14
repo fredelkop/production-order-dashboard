@@ -86,9 +86,7 @@ describe('job queue', () => {
     });
     for (let index = 0; index < MAX_QUEUE_SIZE; index += 1) enqueue('chaos.hold', { index });
 
-    const response = await request(app)
-      .post(`/api/admin/dlq/${dead.id}/retry`)
-      .expect(429);
+    const response = await request(app).post(`/api/admin/dlq/${dead.id}/retry`).expect(429);
 
     expect(response.body.success).toBe(false);
     expect(response.body.message).toMatch(/queue is full/);

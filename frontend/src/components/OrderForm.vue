@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
+import AppIcon from './AppIcon.vue';
 
 const props = defineProps({
   initial: { type: Object, default: null },
@@ -10,6 +11,7 @@ const emit = defineEmits(['submit', 'cancel']);
 
 const form = reactive({ productName: '', quantity: '', dueDate: '' });
 const errors = reactive({ productName: '', quantity: '', dueDate: '' });
+const touched = reactive({ productName: false, quantity: false, dueDate: false });
 
 const productInput = ref(null);
 const quantityInput = ref(null);
@@ -33,9 +35,10 @@ watch(
 );
 
 function clearErrors() {
-  errors.productName = '';
-  errors.quantity = '';
-  errors.dueDate = '';
+  for (const key of Object.keys(errors)) {
+    errors[key] = '';
+    touched[key] = false;
+  }
 }
 
 function describedBy(key) {
@@ -43,23 +46,44 @@ function describedBy(key) {
   return errors[key] ? `${hint} order-${key}-error` : hint;
 }
 
+function fieldError(key) {
+  if (key === 'productName') {
+    const name = form.productName.trim();
+    if (!name) return 'Enter the product name.';
+    if (name.length > 120) return 'Keep the product name under 120 characters.';
+    return '';
+  }
+
+  if (key === 'quantity') {
+    const quantity = Number(form.quantity);
+    if (!form.quantity) return 'Enter a quantity.';
+    if (!Number.isInteger(quantity)) return 'Use a whole number, for example 250.';
+    if (quantity < 1) return 'Quantity must be at least 1.';
+    if (quantity > 1_000_000) return 'Quantity must be 1,000,000 or less.';
+    return '';
+  }
+
+  if (!form.dueDate) return 'Choose a due date.';
+  if (Number.isNaN(Date.parse(form.dueDate))) return 'Use the date picker.';
+  return '';
+}
+
 function validate() {
-  clearErrors();
-  const name = form.productName.trim();
-  if (!name) errors.productName = 'Enter the product name.';
-  else if (name.length > 120) errors.productName = 'Keep the product name under 120 characters.';
-
-  const quantity = Number(form.quantity);
-  if (!form.quantity) errors.quantity = 'Enter a quantity.';
-  else if (!Number.isInteger(quantity)) errors.quantity = 'Use a whole number, for example 250.';
-  else if (quantity < 1) errors.quantity = 'Quantity must be at least 1.';
-  else if (quantity > 1_000_000) errors.quantity = 'Quantity must be 1,000,000 or less.';
-
-  if (!form.dueDate) errors.dueDate = 'Choose a due date.';
-  else if (Number.isNaN(Date.parse(form.dueDate))) errors.dueDate = 'Use the date picker.';
-
+  for (const key of Object.keys(errors)) errors[key] = fieldError(key);
   return !Object.values(errors).some(Boolean);
 }
+
+// Reward early, punish late: a field the user never filled waits for submit, but one they
+// leave after typing is checked on blur.
+function onBlur(key) {
+  if (!touched[key] && !form[key]) return;
+  touched[key] = true;
+  errors[key] = fieldError(key);
+}
+
+const formValid = computed(() =>
+  ['productName', 'quantity', 'dueDate'].every((key) => !fieldError(key)),
+);
 
 async function onSubmit() {
   if (!validate()) {
@@ -94,6 +118,7 @@ const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submit
           autocomplete="off"
           :aria-invalid="Boolean(errors.productName)"
           :aria-describedby="describedBy('productName')"
+          @blur="onBlur('productName')"
         />
         <p id="order-productName-hint" class="field__hint">
           What the line should build. For example, “CNC Aerospace Aluminum Housing”.
@@ -117,6 +142,7 @@ const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submit
           inputmode="numeric"
           :aria-invalid="Boolean(errors.quantity)"
           :aria-describedby="describedBy('quantity')"
+          @blur="onBlur('quantity')"
         />
         <p id="order-quantity-hint" class="field__hint">Whole units to build, from 1 upward.</p>
         <p v-if="errors.quantity" id="order-quantity-error" class="field__error">
@@ -135,6 +161,7 @@ const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submit
           type="date"
           :aria-invalid="Boolean(errors.dueDate)"
           :aria-describedby="describedBy('dueDate')"
+          @blur="onBlur('dueDate')"
         />
         <p id="order-dueDate-hint" class="field__hint">Kuala Lumpur business date.</p>
         <p v-if="errors.dueDate" id="order-dueDate-error" class="field__error">
@@ -142,6 +169,11 @@ const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submit
         </p>
       </div>
     </div>
+
+    <p v-if="formValid" class="form__ok">
+      <AppIcon name="check" />
+      Ready to create
+    </p>
 
     <div class="form__actions">
       <button type="submit" class="btn btn--primary" :disabled="pending">

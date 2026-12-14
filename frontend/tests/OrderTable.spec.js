@@ -106,6 +106,23 @@ describe('OrderTable', () => {
     expect(wrapper.emitted('update-status')[0]).toEqual([orders[0], 'In Progress']);
   });
 
+  it('uses column scope on every header and tabular numerals on quantity and dates', () => {
+    const wrapper = mountTable();
+    const headers = wrapper.findAll('thead th');
+    expect(headers.every((th) => th.attributes('scope') === 'col')).toBe(true);
+
+    const cells = wrapper.findAll('tbody tr')[0].findAll('td');
+    expect(cells[2].classes()).toContain('cell-number');
+    expect(cells[5].classes()).toContain('cell-date');
+    expect(cells[2].text()).toBe('120');
+  });
+
+  it('emits clone with the order for a writer', async () => {
+    const wrapper = mountTable();
+    await wrapper.find('button[aria-label="Clone order PO-000002"]').trigger('click');
+    expect(wrapper.emitted('clone')[0]).toEqual([orders[1]]);
+  });
+
   it('shows skeleton rows while loading and an empty state when there are no rows', () => {
     const loading = mountTable({ rows: [], loading: true });
     expect(loading.find('table').attributes('aria-busy')).toBe('true');

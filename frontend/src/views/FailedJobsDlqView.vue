@@ -40,7 +40,9 @@ function prettyPayload(value) {
 }
 
 function splitId(value = '') {
-  return value.length <= 18 ? { head: value, tail: '' } : { head: value.slice(0, 12), tail: value.slice(-6) };
+  return value.length <= 18
+    ? { head: value, tail: '' }
+    : { head: value.slice(0, 12), tail: value.slice(-6) };
 }
 
 async function retry(job) {
@@ -56,7 +58,10 @@ async function retryAll() {
   const count = pendingOnPage.value;
   try {
     await store.retryPendingOnPage();
-    feedback.success(`Retried ${count} job${count === 1 ? '' : 's'}`, 'Check the queue for results.');
+    feedback.success(
+      `Retried ${count} job${count === 1 ? '' : 's'}`,
+      'Check the queue for results.',
+    );
   } catch (caught) {
     feedback.error(caught, 'Bulk retry failed');
   }
@@ -159,7 +164,9 @@ async function purge(job) {
                     {{ job.status === 'pending' ? 'Pending' : 'Retried' }}
                   </span>
                 </td>
-                <td class="cell-date" data-label="Failed at">{{ formatDateTime(job.failed_at) }}</td>
+                <td class="cell-date" data-label="Failed at">
+                  {{ formatDateTime(job.failed_at) }}
+                </td>
                 <td class="cell-actions" data-label="Actions">
                   <div class="row-actions">
                     <button
@@ -204,7 +211,9 @@ async function purge(job) {
         </div>
 
         <div v-if="store.meta.total" class="pagination">
-          <p class="muted">Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}</p>
+          <p class="muted">
+            Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}
+          </p>
           <div class="row">
             <button
               type="button"

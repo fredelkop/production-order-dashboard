@@ -167,7 +167,12 @@ function goToPage(page) {
         </p>
       </div>
       <div class="row">
-        <button type="button" class="btn btn--secondary" :disabled="orders.loading" @click="refresh">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          :disabled="orders.loading"
+          @click="refresh"
+        >
           <AppIcon name="refresh" />
           Refresh
         </button>
@@ -259,7 +264,7 @@ function goToPage(page) {
         @clone="openClone"
       >
         <template #footer>
-          <div class="pagination">
+          <div v-if="orders.rows.length" class="pagination">
             <p class="muted">{{ pageLabel }}</p>
             <div class="row">
               <button
@@ -271,7 +276,9 @@ function goToPage(page) {
               >
                 <AppIcon name="chevron-left" />
               </button>
-              <span class="muted">Page {{ orders.meta.page }} of {{ Math.max(1, orders.meta.totalPages) }}</span>
+              <span class="muted"
+                >Page {{ orders.meta.page }} of {{ Math.max(1, orders.meta.totalPages) }}</span
+              >
               <button
                 type="button"
                 class="btn btn--secondary"

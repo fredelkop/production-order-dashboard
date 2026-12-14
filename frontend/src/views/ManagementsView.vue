@@ -133,7 +133,9 @@ async function remove(row) {
     <header class="page__header">
       <div class="page__intro">
         <h1>Managements</h1>
-        <p class="muted prose">Production lines and sites, with the daily capacity the planner uses.</p>
+        <p class="muted prose">
+          Production lines and sites, with the daily capacity the planner uses.
+        </p>
       </div>
       <button v-if="auth.canWrite" type="button" class="btn btn--primary" @click="openCreate">
         <AppIcon name="plus" />
@@ -199,7 +201,9 @@ async function remove(row) {
               :style="{ '--i': Math.min(index, 6) }"
             >
               <td class="cell-code" data-label="Code">{{ row.code }}</td>
-              <td data-label="Name"><span class="clamp-2">{{ row.name }}</span></td>
+              <td data-label="Name">
+                <span class="clamp-2">{{ row.name }}</span>
+              </td>
               <td data-label="Site">{{ row.site }}</td>
               <td class="cell-number" data-label="Daily capacity">
                 {{ formatNumber(row.daily_capacity) }}
@@ -293,7 +297,7 @@ async function remove(row) {
               aria-describedby="management-code-hint management-code-error"
             />
             <p id="management-code-hint" class="field__hint">Short code, stored uppercase.</p>
-            <p v-if="errors.code" id="management-code-error" class="field__error">
+            <p v-show="errors.code" id="management-code-error" class="field__error">
               {{ errors.code }}
             </p>
           </div>
@@ -310,7 +314,7 @@ async function remove(row) {
               :aria-invalid="Boolean(errors.name)"
               aria-describedby="management-name-error"
             />
-            <p v-if="errors.name" id="management-name-error" class="field__error">
+            <p v-show="errors.name" id="management-name-error" class="field__error">
               {{ errors.name }}
             </p>
           </div>
@@ -327,7 +331,7 @@ async function remove(row) {
               :aria-invalid="Boolean(errors.site)"
               aria-describedby="management-site-error"
             />
-            <p v-if="errors.site" id="management-site-error" class="field__error">
+            <p v-show="errors.site" id="management-site-error" class="field__error">
               {{ errors.site }}
             </p>
           </div>
@@ -346,7 +350,7 @@ async function remove(row) {
               :aria-invalid="Boolean(errors.dailyCapacity)"
               aria-describedby="management-capacity-error"
             />
-            <p v-if="errors.dailyCapacity" id="management-capacity-error" class="field__error">
+            <p v-show="errors.dailyCapacity" id="management-capacity-error" class="field__error">
               {{ errors.dailyCapacity }}
             </p>
           </div>

@@ -19,7 +19,8 @@ export const useAuthStore = defineStore('auth', () => {
   const canWrite = computed(() => ['Admin', 'Production Manager'].includes(user.value?.role ?? ''));
 
   async function signIn(email = activeEmail.value) {
-    const account = DEMO_ACCOUNTS.find((candidate) => candidate.email === email) ?? DEMO_ACCOUNTS[0];
+    const account =
+      DEMO_ACCOUNTS.find((candidate) => candidate.email === email) ?? DEMO_ACCOUNTS[0];
     error.value = '';
     try {
       const { data } = await api.auth.login({

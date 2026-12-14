@@ -7,11 +7,21 @@
 | 3 Backend tests | done (2026-12-15) | 0528b26 | 78 tests, 4 suites: orders (clone, idempotency, sort, paging, 409), security/resilience (auth, refresh replay, CSRF, RBAC, managements, DLQ, health, SSE ticket, 429), chaos (retry, DLQ landing, breaker, queue overflow). |
 | 4a Frontend build | done (2026-12-15) | b55ffaf | Vue 3 SPA against the live API: tokens + styles, stores, api client, order table/form, KPI bar, search and filters, clone, theme, notification drawer, Managements CRUD, DLQ, SSE + long-poll. 10 frontend tests, build 113 modules in 179 ms. |
 | 4b Motion pass | done (2026-12-15) | c9a4cc4 | Tokens + press, KPI/row entrances, badge arc and check, dialog/drawer via `@starting-style`, toast `<TransitionGroup>`, icon swap, route view transitions, 550ms card long press. 11 frontend tests; browser checks for both reduced-motion states. |
-| 5 Verify and review | not started | | |
+| 5 Verify and review | done (2026-12-15) | | 16 frontend tests; lint, build; browser pass on the production build: 0 console errors, create/status/theme/keyboard flows, axe 0 serious or critical on 7 scans, no horizontal scroll at 375/1280, CLS 0.000 throttled; Lighthouse 100/100/100. Warning badge AA, CLS, favicon 404 and 7 antislop findings fixed. |
 | 6 README and AI log | not started | | |
 | 7 Final audit | not started | | |
 
 ## Decisions
+
+- 2026-12-15 — Phase 5 added dev-only tooling: `playwright-core@1.66.0` and `axe-core@4.14.1` (versions checked with `npm view`), driven by `frontend/scripts/verify-ui.mjs` and `npm run verify:ui -w frontend`. It launches the Brave/Edge already on the machine instead of downloading Chromium. Lighthouse ran once through `npx lighthouse@13.8.0` and was not added to `package.json`: it is a measurement, not a dependency of the product.
+- 2026-12-15 — The browser pass waits for `document.getAnimations()` to settle before every axe scan. A scan taken 0–260 ms after an action reported 30 false contrast failures, because axe composites a mid-transition element's opacity into the ratio.
+- 2026-12-15 — Throttled CLS fell from 0.400 to 0.000 with two changes: the KPI value and its skeleton share one fixed-height slot, and the pagination only renders when there are rows. A skeleton cannot match content-driven card heights, so the page stops moving existing content instead.
+- 2026-12-15 — `--badge-warning-text` moved `#B45309` → `#92400E`. The 4a audit measured it against white, but the badge background is `rgb(217 119 6 / .14)` over white (`#FAECDC`), where it is 4.33:1; the new value is 6.11:1. `DESIGN-RULES.md` now names the composited colours.
+- 2026-12-15 — `OrderForm` validates a field on blur once the user has typed in it, and shows "Ready to create" when every field is valid. A field the user never touched waits for submit (reward early, punish late).
+- 2026-12-15 — The status badge arc and check are gated on an actual status change. On first paint the row entrance already carries the eye, so a badge sweeping then is motion for a change that did not happen.
+- 2026-12-15 — No favicon asset was invented. `<link rel="icon" href="data:," />` stops the automatic `/favicon.ico` 404; a real mark is a branding decision the user has not made (antislop R-23).
+- 2026-12-15 — antislop ran in **after** mode (asked; the user chose it). The numbered audit is `anti-slop/audit-001-2026-12-15.md`; all 7 findings were fixed and re-verified.
+- 2026-12-15 — `npm run format` was run repo-wide (12 files) so `format:check` is green; the changes are Prettier's own wrapping of lines over 100 characters, no logic. It had been failing since phase 2 and is a whitespace-only diff, so it rides with this commit rather than a separate one.
 
 - 2026-12-15 — Phase 4b animates only `transform`, `opacity` and `filter`, so hover colour changes still land instantly; the phase spec's "never `linear`" and "no colour" rules beat the nicer-looking crossfade a colour transition would give.
 - 2026-12-15 — Motion tokens live in `tokens.css` (`--motion-press` 140 ms, `--motion-ui` 180 ms, `--motion-overlay` 260 ms, `--ease-out`, `--ease-overshoot`). The old `--ease-press` token was unused and was replaced, not kept alongside.
@@ -59,7 +69,11 @@
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
 - The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; see the decision above.
 - The table's product column truncates at two lines and the order code never wraps, so a very long name is clamped rather than shown in full outside the dialog.
-- `npm run test` at the repo root now runs backend (79 tests) then frontend (11 tests) and passes.
+- `npm run test` at the repo root now runs backend (79 tests) then frontend (16 tests) and passes.
+- `npm run verify:ui -w frontend` needs the API on :3001 and `vite preview` on :4173 plus a Chromium-family browser (BROWSER_PATH overrides discovery). It is deliberately outside `npm test`: CI has no browser.
+- Axe only sees what a scan can see: hidden dialog content is skipped, and a scan taken mid-transition lies about contrast (the script waits for animations to finish). It is a floor, not a substitute for a manual pass.
+- Lighthouse scores are lab data from one machine (Brave, mobile form factor, simulated throttling). Not field data.
+- The browser pass created a handful of "Phase 5 verify …" orders in the local `backend/data` database. It is git-ignored dev data.
 - The mobile long press fires the first status action (Start, or Complete from In Progress). An Operator cannot reopen a Completed order, so an accidental hold is only reversible as an Admin; moving the finger 8 px cancels, and the visible buttons stay the primary control.
 - Entrance animations replay whenever a page mounts, and the 25 ms stagger only covers the first seven rows. Pagination and filter results that share a row key keep their DOM, so they do not re-animate.
 - The first visit to Dead letters also evaluates its lazily imported chunk; the browser pass showed one 48.4 ms frame there, mean frame time 6.3 ms across 158 frames. A real mid-range phone was not available, so the throttled-device check rests on the fact that only composite-only properties animate.
@@ -72,8 +86,8 @@
 
 ## Next
 
-Phase 5 (`docs/spec/05-verify-review.md`): verify and review the SPA with the
-`review-animations` / `improve-animations` / `antislop` skills, then fix what the review finds.
-The motion contract is now `docs/DESIGN-RULES.md` § Motion; anything Phase 5 changes should be
-measured against it rather than re-derived.
+Phase 6 (`docs/spec/06-docs-readme.md`): the README and the AI usage log, distilled from
+`docs/PROGRESS.md`, `docs/DESIGN-RULES.md`, `anti-slop/audit-001-2026-12-15.md` and the phase logs.
+`playwright-core` and `axe-core` belong in the tech-choices table as dev-only verification tooling.
+The motion contract stays `docs/DESIGN-RULES.md` § Motion; do not re-derive it.
 

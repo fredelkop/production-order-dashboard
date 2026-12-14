@@ -447,6 +447,14 @@ svg {
   font-weight: 500;
 }
 
+/* The value and its skeleton share one slot so the card never changes height when data
+   lands. text-box-trim makes the real value shorter than the skeleton, hence the reserve. */
+.kpi-card__slot {
+  display: grid;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
 .kpi-card__value {
   font-size: var(--text-2xl);
   font-weight: 600;
@@ -882,6 +890,19 @@ svg {
   font-weight: 500;
 }
 
+.form__ok {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.form__ok svg {
+  flex: none;
+  color: var(--success);
+}
+
 /* Dialog and drawer */
 
 .dialog {
@@ -1272,15 +1293,19 @@ svg {
   }
 }
 
-/* A status swap sweeps along a short arc; Completed adds a check that pops in. */
+/* A status swap sweeps along a short arc; Completed adds a check that pops in. Both only
+   run on a change, never on the row's own entrance. */
 .badge__label {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.badge__label--changed {
   animation: badge-arc var(--motion-ui) var(--ease-out) both;
 }
 
-.badge__check {
+.badge__check--changed {
   animation: check-pop var(--motion-ui) var(--ease-overshoot) both;
 }
 
