@@ -57,5 +57,6 @@ reload. No console errors. Demo data restored to the seed state afterward.
 
 ## Human change
 
-2026-12-15 — the phase work was accepted without code or copy edits; the human supplies the final
-output export.
+2026-12-15 — human confirmed "Phase 4a is done" with `/export`; no code or copy edits requested. The
+output above was accepted as-is; commits `b55ffaf` (SPA, 10 tests) and `e2b808f` (progress hash) stand.
+The user supplies the final output export.
