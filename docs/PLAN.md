@@ -22,16 +22,20 @@ Versions are pinned to `npm view <pkg> version` on 2026-12-14. Lockfile committe
 
 ```text
 backend/src
+  errors.js        AppError and QueueOverflowError shared by every layer
+  envelope.js      success/created response envelopes
+  schemas.js       zod request schemas
   config/          env.js (validated env), db.js (connection, pragmas, migrations), seed.js
   middleware/      authMiddleware, rbacMiddleware, csrfMiddleware, rateLimiter,
                    idempotency, validateRequest, errorHandler
-  infrastructure/  eventBus, jobQueue, circuitBreaker, healthMonitor
-  repositories/    orderRepository, managementRepository, dlqRepository   (all SQL)
-  services/        authService, orderService (priority engine, workflows),
+  infrastructure/  eventBus, jobQueue, circuitBreaker, mesDispatch, healthMonitor
+  repositories/    orderRepository, managementRepository, dlqRepository,
+                   authRepository (refresh tokens), idempotencyRepository, auditRepository  (all SQL)
+  services/        authService, orderService (priority engine, saga, workflows),
                    managementService, dlqService
-  controllers/     auth, order, management, dlq, health                    (HTTP only)
+  controllers/     auth, order, management, dlq, health, event                    (HTTP only)
   routes/          apiRoutes.js        /api/v1 canonical, /api alias
-  migrations/      001_init.sql
+  migrations/      001_init.sql, 002_security.sql, 003_resilience.sql
   app.js           factory, exported for Supertest
   server.js        listen + graceful shutdown
 frontend/src

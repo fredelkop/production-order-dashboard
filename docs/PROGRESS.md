@@ -3,7 +3,7 @@
 | Phase | Status | Commit | Notes |
 |---|---|---|---|
 | 1 Scaffold | done (2026-12-14) | c61eb41 | Plan, traceability, workspaces, lint, CI. Versions verified current. |
-| 2 Backend core (A P0, B P1, C P2) | not started | | |
+| 2 Backend core (A P0, B P1, C P2) | done (2026-12-14) | 35e2593 | Steps A, B and C all built. 41 backend tests pass; every contract endpoint smoke-tested against a file database. |
 | 3 Backend tests | not started | | |
 | 4a Frontend build | not started | | |
 | 4b Motion pass | not started | | |
@@ -13,6 +13,14 @@
 
 ## Decisions
 
+- 2026-12-14 — Phase naming: the prompt left `<phase file>`; `PROGRESS.md` said "Next: Phase 2", so phase 2 was done. No phase 3 work.
+- 2026-12-14 — Migrations are split (`001_init`, `002_security`, `003_resilience`) instead of one file, because a migration that has run must never be edited; each tier owns its tables.
+- 2026-12-14 — `AUTH_ENABLED=false` signs the caller in as a demo Admin. That is why the P0 suite sees the Admin override that can reopen a Completed order; the non-admin 400 is a phase 3 case with auth on.
+- 2026-12-14 — `createOrderSaga` parks a rejected hand-off in the DLQ instead of failing the request: the order is already durable, so returning 201 and losing the scheduling job later is the lesser evil. Other enqueue paths still surface `QueueOverflowError` as 429.
+- 2026-12-14 — Refresh tokens are stored per `jti` in SQLite; a replayed token revokes every open session for that user. Demo passwords are scrypt-hashed at boot, never stored in plaintext.
+- 2026-12-14 — `docs/schema.sql` is generated from the migrations with a shell one-liner and committed as an artifact; no build step added.
+- 2026-12-14 — Files added beyond the PLAN map, all justified by the spec's own wording: `errors.js` and `envelope.js` (shared without duplicated literals), `schemas.js` (validation lives outside middleware), `repositories/auditRepository.js` (saga audit step), `infrastructure/mesDispatch.js` (breaker needs something to wrap).
+- 2026-12-14 — Jest globals added to `eslint.config.js` for `backend/tests`; phase 1 had no tests, so lint was green without it.
 - 2026-12-14 — Phase naming: the prompt left the phase file as `<phase file>`; `PROGRESS.md` said "Next: Phase 1", so phase 1 was done. No phase 2 work.
 - 2026-12-14 — npm workspaces (backend, frontend) instead of two independent installs, so one lockfile and one `npm ci` cover the repo and CI stays short.
 - 2026-12-14 — Kept the phase-1 scaffold as found on disk (Express 5, better-sqlite3 13, Vue 3.5, Vite 8, Jest 30, Vitest 5); every pin matched `npm view <pkg> version` on 2026-12-14.
@@ -23,10 +31,17 @@
 
 ## Known issues
 
-- `npm run test` fails at this commit: Jest has no test files (phase 3) and Vitest has none (phase 4a). `npm run build` fails: no `index.html` yet. Both are phase-ordered, not defects.
+- `npm run test` at the repo root still fails on the frontend workspace (no tests until phase 4a) and `npm run build` still fails (no `index.html`). Backend is green: 41 tests, `npm run lint` exit 0.
+- Unique order codes come from `MAX(order_code)` inside a synchronous transaction. Correct on one process; a second writer would need a retry on the unique index. Fine for a single-node SQLite deployment, and the index catches it if not.
+- The SSE/long-poll history is a 100-event in-memory ring buffer per process. A client reconnecting after more than 100 events, or a second API process, falls back to a full refresh; no cross-process fan-out.
+- The rate limiter uses the default in-memory store, so limits are per process. A second instance would double the effective allowance.
 - `npm audit` reports 21 moderate findings, all dev-only and transitive (`jest` → `glob`/`minimatch`/`babel-plugin-istanbul`, `@vue/test-utils` → `js-beautify`). `npm audit --audit-level=high` passes, which is what CI gates on. npm's "fix" would downgrade Jest 30.5 → 30.4 and Vue Test Utils 2.6 → 2.4; not taken. Revisit when upstream releases patched transitives.
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
 
-Phase 2 (`docs/spec/02-backend-core.md`): config/env + db, migration 001, order repository/service/controller/routes, priority engine, then tier B and C.
+Phase 3 (`docs/spec/03-backend-tests.md`): finish `orders.test.js` (clone, idempotency, pagination, sort), add
+`securityAndResilience.test.js` (auth, refresh replay, CSRF, RBAC, rate limit, `AUTH_ENABLED=false`,
+managements CRUD, DLQ, health, SSE ticket) and `chaos.test.js` (retry/backoff, DLQ landing, breaker
+open/half-open/recover, queue overflow 429).
+

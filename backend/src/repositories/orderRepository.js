@@ -1,0 +1,88 @@
+import { getDb } from '../config/db.js';
+
+const COLUMNS =
+  'id, order_code, product_name, quantity, status, due_date, priority_score, priority_tier, version, created_at, updated_at';
+
+const LIKE_ESCAPE = /[\\%_]/g;
+
+function likePattern(value) {
+  return `%${value.replace(LIKE_ESCAPE, '\\$&')}%`;
+}
+
+export function findById(id) {
+  return getDb().prepare(`SELECT ${COLUMNS} FROM production_orders WHERE id = ?`).get(id);
+}
+
+export function count() {
+  return getDb().prepare('SELECT COUNT(*) AS total FROM production_orders').get().total;
+}
+
+export function list({ status, search, page, limit }) {
+  const filters = [];
+  const params = [];
+  if (status) {
+    filters.push('status = ?');
+    params.push(status);
+  }
+  if (search) {
+    filters.push("(product_name LIKE ? ESCAPE '\\' OR order_code LIKE ? ESCAPE '\\')");
+    params.push(likePattern(search), likePattern(search));
+  }
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const db = getDb();
+  const total = db
+    .prepare(`SELECT COUNT(*) AS total FROM production_orders ${where}`)
+    .get(...params).total;
+  const rows = db
+    .prepare(
+      `SELECT ${COLUMNS} FROM production_orders ${where} ORDER BY priority_score DESC, due_date ASC, id ASC LIMIT ? OFFSET ?`,
+    )
+    .all(...params, limit, (page - 1) * limit);
+  return { rows, total };
+}
+
+export function insert(order) {
+  const db = getDb();
+  return db.transaction(() => {
+    const next = db
+      .prepare(
+        'SELECT COALESCE(MAX(CAST(SUBSTR(order_code, 4) AS INTEGER)), 0) + 1 AS next FROM production_orders',
+      )
+      .get().next;
+    const orderCode = `PO-${String(next).padStart(6, '0')}`;
+    const info = db
+      .prepare(
+        `INSERT INTO production_orders
+           (order_code, product_name, quantity, status, due_date, priority_score, priority_tier, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      )
+      .run(
+        orderCode,
+        order.productName,
+        order.quantity,
+        order.status,
+        order.dueDate,
+        order.priorityScore,
+        order.priorityTier,
+        order.createdAt,
+        order.createdAt,
+      );
+    return findById(info.lastInsertRowid);
+  })();
+}
+
+export function updateStatus(id, status, expectedVersion, updatedAt) {
+  const db = getDb();
+  const result = expectedVersion
+    ? db
+        .prepare(
+          'UPDATE production_orders SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?',
+        )
+        .run(status, updatedAt, id, expectedVersion)
+    : db
+        .prepare(
+          'UPDATE production_orders SET status = ?, version = version + 1, updated_at = ? WHERE id = ?',
+        )
+        .run(status, updatedAt, id);
+  return result.changes === 1 ? findById(id) : null;
+}

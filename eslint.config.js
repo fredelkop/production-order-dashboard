@@ -31,5 +31,9 @@ export default [
     files: ['frontend/**/*.{js,vue}'],
     languageOptions: { globals: { ...globals.browser } },
   },
+  {
+    files: ['backend/tests/**/*.js'],
+    languageOptions: { globals: { ...globals.jest } },
+  },
   prettier,
 ];
