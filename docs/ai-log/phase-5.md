@@ -121,7 +121,9 @@ in 4b). No plan files created, because nothing else is worth adding.
 
 ## What the human changed
 
-<!-- The user fills this in from the final export. -->
+2026-12-15 — human confirmed "Phase 5 is done" with `/export`; no code or copy edits requested. The
+output above was accepted as-is; commits `a4f129d` (verification and a11y pass, 16 frontend tests)
+and `91a2bd5` (progress hash) stand. The user supplies the final output export.
 
 ## Not done
 
