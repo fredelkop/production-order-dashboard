@@ -46,5 +46,6 @@ npm run lint            (root and backend)  exit 0, no output
 
 ## Human change
 
-None recorded yet. The user supplies the final output export; this section gets their edits and any
-prompt text they add or remove.
+2026-12-15 — human confirmed "Phase 3 is done" with `/export`; no code or copy edits requested. The
+output above was accepted as-is; commits `0528b26` (P1/P2 suites, 78 tests) and `d1c95a5` (progress hash)
+stand. The user supplies the final output export.
