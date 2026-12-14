@@ -22,4 +22,4 @@ Phase was not named in the prompt; `docs/PROGRESS.md` said "Next: Phase 1", so p
 
 ## Human changes
 
-To be supplied by the user: what was edited or rejected after this output.
+2026-12-14 — human confirmed "Phase 1 done" with no edits requested. The output above was accepted as-is; commits `c61eb41` (scaffold, plan, traceability) and `ace219e` (progress hash) stand.
