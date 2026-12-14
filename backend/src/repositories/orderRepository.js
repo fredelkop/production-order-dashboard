@@ -17,12 +17,16 @@ export function count() {
   return getDb().prepare('SELECT COUNT(*) AS total FROM production_orders').get().total;
 }
 
-export function list({ status, search, page, limit }) {
+export function list({ status, tier, search, page, limit }) {
   const filters = [];
   const params = [];
   if (status) {
     filters.push('status = ?');
     params.push(status);
+  }
+  if (tier) {
+    filters.push('priority_tier = ?');
+    params.push(tier);
   }
   if (search) {
     filters.push("(product_name LIKE ? ESCAPE '\\' OR order_code LIKE ? ESCAPE '\\')");

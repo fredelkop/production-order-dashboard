@@ -78,8 +78,8 @@ export function createOrderSaga({ productName, quantity, dueDate }, now = new Da
   return order;
 }
 
-export function listOrders({ status, q, page, limit }) {
-  const { rows, total } = orderRepository.list({ status, search: q, page, limit });
+export function listOrders({ status, tier, q, page, limit }) {
+  const { rows, total } = orderRepository.list({ status, tier, search: q, page, limit });
   return { rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 

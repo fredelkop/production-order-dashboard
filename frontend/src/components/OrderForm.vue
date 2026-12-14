@@ -1,0 +1,153 @@
+<script setup>
+import { computed, nextTick, reactive, ref, watch } from 'vue';
+
+const props = defineProps({
+  initial: { type: Object, default: null },
+  pending: { type: Boolean, default: false },
+  submitLabel: { type: String, default: 'Create order' },
+});
+const emit = defineEmits(['submit', 'cancel']);
+
+const form = reactive({ productName: '', quantity: '', dueDate: '' });
+const errors = reactive({ productName: '', quantity: '', dueDate: '' });
+
+const productInput = ref(null);
+const quantityInput = ref(null);
+const dueInput = ref(null);
+
+const fields = [
+  { key: 'productName', input: productInput },
+  { key: 'quantity', input: quantityInput },
+  { key: 'dueDate', input: dueInput },
+];
+
+watch(
+  () => props.initial,
+  (seed) => {
+    form.productName = seed?.productName ?? '';
+    form.quantity = seed?.quantity ?? '';
+    form.dueDate = seed?.dueDate ?? '';
+    clearErrors();
+  },
+  { immediate: true },
+);
+
+function clearErrors() {
+  errors.productName = '';
+  errors.quantity = '';
+  errors.dueDate = '';
+}
+
+function describedBy(key) {
+  const hint = `order-${key}-hint`;
+  return errors[key] ? `${hint} order-${key}-error` : hint;
+}
+
+function validate() {
+  clearErrors();
+  const name = form.productName.trim();
+  if (!name) errors.productName = 'Enter the product name.';
+  else if (name.length > 120) errors.productName = 'Keep the product name under 120 characters.';
+
+  const quantity = Number(form.quantity);
+  if (!form.quantity) errors.quantity = 'Enter a quantity.';
+  else if (!Number.isInteger(quantity)) errors.quantity = 'Use a whole number, for example 250.';
+  else if (quantity < 1) errors.quantity = 'Quantity must be at least 1.';
+  else if (quantity > 1_000_000) errors.quantity = 'Quantity must be 1,000,000 or less.';
+
+  if (!form.dueDate) errors.dueDate = 'Choose a due date.';
+  else if (Number.isNaN(Date.parse(form.dueDate))) errors.dueDate = 'Use the date picker.';
+
+  return !Object.values(errors).some(Boolean);
+}
+
+async function onSubmit() {
+  if (!validate()) {
+    await nextTick();
+    fields.find((field) => errors[field.key])?.input.value?.focus();
+    return;
+  }
+  emit('submit', {
+    productName: form.productName.trim(),
+    quantity: Number(form.quantity),
+    dueDate: form.dueDate,
+  });
+}
+
+const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submitLabel));
+</script>
+
+<template>
+  <form class="form" novalidate @submit.prevent="onSubmit">
+    <div class="form__grid">
+      <div class="field">
+        <label class="field__label" for="order-productName">Product name</label>
+        <input
+          id="order-productName"
+          ref="productInput"
+          v-model="form.productName"
+          class="input"
+          name="productName"
+          type="text"
+          maxlength="120"
+          data-autofocus
+          autocomplete="off"
+          :aria-invalid="Boolean(errors.productName)"
+          :aria-describedby="describedBy('productName')"
+        />
+        <p id="order-productName-hint" class="field__hint">
+          What the line should build. For example, “CNC Aerospace Aluminum Housing”.
+        </p>
+        <p v-if="errors.productName" id="order-productName-error" class="field__error">
+          {{ errors.productName }}
+        </p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="order-quantity">Quantity</label>
+        <input
+          id="order-quantity"
+          ref="quantityInput"
+          v-model="form.quantity"
+          class="input tabular"
+          name="quantity"
+          type="number"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          :aria-invalid="Boolean(errors.quantity)"
+          :aria-describedby="describedBy('quantity')"
+        />
+        <p id="order-quantity-hint" class="field__hint">Whole units to build, from 1 upward.</p>
+        <p v-if="errors.quantity" id="order-quantity-error" class="field__error">
+          {{ errors.quantity }}
+        </p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="order-dueDate">Due date</label>
+        <input
+          id="order-dueDate"
+          ref="dueInput"
+          v-model="form.dueDate"
+          class="input tabular"
+          name="dueDate"
+          type="date"
+          :aria-invalid="Boolean(errors.dueDate)"
+          :aria-describedby="describedBy('dueDate')"
+        />
+        <p id="order-dueDate-hint" class="field__hint">Kuala Lumpur business date.</p>
+        <p v-if="errors.dueDate" id="order-dueDate-error" class="field__error">
+          {{ errors.dueDate }}
+        </p>
+      </div>
+    </div>
+
+    <div class="form__actions">
+      <button type="submit" class="btn btn--primary" :disabled="pending">
+        {{ computedLabel }}
+      </button>
+      <button type="button" class="btn btn--ghost" @click="emit('cancel')">Cancel</button>
+    </div>
+  </form>
+</template>

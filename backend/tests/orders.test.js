@@ -313,6 +313,17 @@ describe('GET /api/orders sorting, filtering and paging', () => {
     expect(response.body.data).toHaveLength(1);
     expect(response.body.meta).toEqual({ total: 3, page: 2, limit: 2, totalPages: 2 });
   });
+
+  it('filters by priority tier for the KPI count', async () => {
+    await seed();
+
+    const critical = await request(app).get('/api/orders').query({ tier: 'Critical' }).expect(200);
+    expect(critical.body.data.map((order) => order.priority_tier)).toEqual(['Critical']);
+    expect(critical.body.meta.total).toBe(1);
+
+    const normal = await request(app).get('/api/orders').query({ tier: 'Normal' }).expect(200);
+    expect(normal.body.meta.total).toBe(1);
+  });
 });
 
 describe('envelope and headers', () => {

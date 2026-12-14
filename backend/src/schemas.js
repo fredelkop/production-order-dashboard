@@ -58,6 +58,7 @@ export const listOrdersQuerySchema = z.object({
   page,
   limit,
   status: z.preprocess(normalizeStatus, orderStatus.optional()),
+  tier: z.enum(['Critical', 'High', 'Normal']).optional(),
   q: z.string().trim().max(120).optional(),
 });
 

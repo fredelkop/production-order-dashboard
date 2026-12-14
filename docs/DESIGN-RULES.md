@@ -1,3 +1,79 @@
-# Design rules (fill in during phase 4a)
+# Design rules
 
-Distil the loaded design skills (`impeccable`, `design-md`, `web-design-guidelines`, `hallmark`, `apple-design`, `antislop-ui`, `antislop-layoutmobile`, `mobile-native`) into at most ~1.5K tokens here: tokens, spacing scale, type scale, component conventions, do-not list. Later sessions read this instead of the skills. Craft rules themselves live in `docs/spec/04a-frontend-build.md`.
+Distilled from `impeccable`, `design-md`, `web-design-guidelines`, `hallmark`, `apple-design`,
+`antislop-ui`, `antislop-layoutmobile`, `mobile-native`. Read this instead of the skills.
+The craft rules themselves live in `docs/spec/04a-frontend-build.md`; this file is how we apply them.
+
+**Mode: Operate.** A shop-floor console. The screen's job is "see which order to run next, and move it
+along". Density, scanability and consistency beat decoration. No charts, no filler feeds, no invented
+numbers — every figure comes from the API.
+
+## Direction
+
+- One accent (blue) for the primary action and the current selection. Status colour lives only inside
+  a badge, always next to its text label. Neutral slate canvas everywhere else.
+- Surfaces are flat. Elevation is a border plus, in light mode only, one soft card shadow. No glass,
+  no glow, no gradient, no nested cards, no decorative dots, no emoji, no icon library.
+- Type is IBM Plex Sans (industrial/engineering heritage, tabular figures) with IBM Plex Mono for
+  order codes and job ids only. Self-hosted woff2, `font-display: swap`.
+- Motion is Phase 4b's job. Phase 4a ships no animation beyond the 120 ms `:active` press and a
+  `prefers-reduced-motion` kill switch.
+
+## Tokens (`frontend/src/styles/tokens.css`)
+
+- Palette (light / dark): canvas `#F5F7FA` / `#0B0F19`; surface `#FFFFFF` / `#111827`; elevated
+  `#FFFFFF` / `#1E293B`; hover `#F1F5F9` / `#273549`; text `#0F172A` / `#F1F5F9`; muted `#475569` /
+  `#CBD5E1`; subtle `#64748B` / `#94A3B8`.
+- Primary `#2563EB` / `#3B82F6`; on-primary `#FFFFFF` / `#0B0F19`; secondary `#475569` / `#94A3B8`;
+  success `#059669` / `#10B981`; warning `#D97706` / `#F59E0B`; danger `#DC2626` / `#EF4444`.
+- AA adjustments recorded: badge text uses `#047857` (success), `#B45309` (warning), `#B91C1C`
+  (danger), `#1D4ED8` (primary) on tinted light backgrounds because `#059669`, `#D97706` and
+  `#DC2626` fall below 4.5:1 as small text on white. Dark badges use `#6EE7B7`, `#FCD34D`, `#FCA5A5`,
+  `#93C5FD` on `#111827`.
+- Borders are alpha only: `rgb(15 23 42 / 0.10)` subtle, `/ 0.18` strong; dark `rgb(248 250 252 /
+  0.10)` and `/ 0.18`. Never a hex border.
+- Spacing scale (rem): 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3.5. No arbitrary gaps.
+- Radii: card 12px, control 8px, pill 999px. Nested inner radius = `calc(12px - padding)`, min 6px.
+- Type scale (rem): 0.75, 0.8125, 0.875, 1, 1.125, `clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem)`,
+  `clamp(1.5rem, 1.2rem + 1vw, 2rem)`. Body 14px, inputs 16px, headings 600 weight, body 400.
+
+## Component conventions
+
+- **Button**: 44px minimum height, radius 8px, 14px/600, `text-box-trim`, icon 18px stroke 1.75.
+  Variants: primary (filled blue), secondary (surface + border), ghost (text only), danger (filled
+  red). `:active` press only under `(hover: hover) and (pointer: fine)` for hover; press feedback
+  always.
+- **Table**: semantic `<table>` with `<caption class="visually-hidden">`, `scope="col"`, tabular
+  numerals on Quantity / Due Date / Priority, product name clamped to 2 lines. Below 1024px each row
+  becomes a labelled card using `td[data-label]::before`; 1024–1279px trims cell padding so the action
+  column still fits.
+- **Badge**: text + tinted background + 1px alpha border, never colour alone, 12px/600.
+- **Field**: label above, hint or error below, `aria-describedby` always pointing at hint + error,
+  `aria-invalid` on error, focus moves to the first invalid field on submit.
+- **Dialog**: native `<dialog>` + `showModal()` (focus trap and Esc for free), 12px radius, scrim
+  `rgb(15 23 42 / 0.45)`. Opening focuses the `[data-autofocus]` field. Destructive confirms use
+  SweetAlert2, themed from the tokens, with the same markup as a `<dialog>` fallback.
+- **Notification drawer**: fed only by the live feed so one action makes one entry; the acting user
+  already got a toast.
+- **Toast**: `aria-live="polite"`, 5s auto-dismiss, manual close, top-right on desktop, bottom on
+  phones above the safe area.
+- **Empty / loading / error states** name the cause and the next action. Skeletons match the real
+  row height (CLS 0), never a centred spinner.
+
+## Do not
+
+- `transition: all`; animate `width`/`height`/`top`/`left`; `outline: none` without a replacement.
+- `100vh` (use `100dvh`), `user-scalable=no`, ungated `:hover`, `user-select: none` on content.
+- Fixed-px type, fixed-width grid tracks, `overflow-x: hidden` on `html`/`body` (use `clip`).
+- A pill badge above a heading, a status dot that marks nothing, a coloured left stripe, a fake
+  terminal, a stat card with a delta nobody measured.
+- Buttons that only toast, links to pages that do not exist, filters that do not filter.
+
+## Per-page checklist
+
+1. Tab reaches every control in reading order; focus ring visible on each.
+2. Create and status-change flows work with the keyboard only, including error focus.
+3. AA in both themes for every text/background pairing actually used.
+4. No horizontal page scroll at 360px; no clipped content; targets ≥ 44×44px.
+5. Loading, empty, error and filtered-to-nothing states all read differently.
+6. Every number on screen came from the API.
