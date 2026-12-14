@@ -19,22 +19,22 @@ Status values: planned → built → verified. Evidence means a command that was
 | T11 | Error handling with status codes and messages | P0 | `middleware/errorHandler.js`, `config/env.js` | `backend/tests/orders.test.js` (404/409/500) | verified |
 | T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js`, `securityAndResilience.test.js`, `chaos.test.js` | `npm test` at root (79 passing) | verified |
 | T13 | Frontend test (order list render) | P0 | `frontend/tests/OrderTable.spec.js`, `OrderForm.spec.js` | `npm test -w frontend` (2 files, 16 tests) | verified |
-| T14 | Testing strategy in docs | P0 | `README.md` (Testing strategy) | Phase 6 review | planned |
-| T15 | Scalability for thousands of orders | P0 | `repositories/orderRepository.js` (indexes, pagination), `README.md` | `docs/schema.sql` index review | planned |
-| T16 | Docs: microservices / distributed extension | P0 | `README.md` (Architecture, Roadmap) | Phase 6 review | planned |
-| T17 | README: setup instructions | P0 | `README.md` | `npm run setup && npm run dev` | planned |
-| T18 | README: technical choices and library justification | P0 | `README.md` (Tech choices table), `docs/PLAN.md` | Phase 6 review | planned |
-| T19 | README: architecture overview | P0 | `README.md`, `docs/PLAN.md` (module map) | Phase 6 review | planned |
-| T20 | README: scalability approach and improvements | P0 | `README.md` | Phase 6 review | planned |
-| T21 | README: assumptions | P0 | `README.md` | Phase 6 review | planned |
-| T22 | Stakeholder paragraph (80% automation) | P0 | `README.md` | Phase 6 review | planned |
+| T14 | Testing strategy in docs | P0 | `README.md` (Testing strategy) | Phase 6 review; the suite table and commands are in `README.md` section 8 and `docs/ai-log/phase-6.md` | verified |
+| T15 | Scalability for thousands of orders | P0 | `repositories/orderRepository.js` (indexes, pagination), `README.md` | `docs/schema.sql` index review; `README.md` section 6 names the current limit and the keyset, PostgreSQL and replica next steps | verified |
+| T16 | Docs: microservices / distributed extension | P0 | `README.md` (Architecture, Roadmap) | `README.md` section 7: bounded context, gateway, broker, outbox, saga, idempotent consumers and migration steps | verified |
+| T17 | README: setup instructions | P0 | `README.md` | `npm run setup`, `cp .env.example backend/.env`, `npm run dev`, `npm test`, `npm run build`, `npm run lint` all run from the root | verified |
+| T18 | README: technical choices and library justification | P0 | `README.md` (Tech choices table), `docs/PLAN.md` | Phase 6 review; every direct dependency has a reason and a rejected alternative, versions re-checked with `npm view` on 2026-12-15 | verified |
+| T19 | README: architecture overview | P0 | `README.md`, `docs/PLAN.md` (module map) | `README.md` section 4: ASCII diagram, layer table, data model, seed note, link to `docs/schema.sql` | verified |
+| T20 | README: scalability approach and improvements | P0 | `README.md` | `README.md` section 6: indexes, pagination, stateless API, PostgreSQL, replicas, caching, partitioning, deploys and recovery | verified |
+| T21 | README: assumptions | P0 | `README.md` | `README.md` section 10: SQLite, demo users, timezone, status flow, priority formula, order codes | verified |
+| T22 | Stakeholder paragraph (80% automation) | P0 | `README.md` | `README.md` section 12; the 80% figure is stated as the company goal, not a measured result | verified |
 | T23 | Database schema and seed data | P0 | `docs/schema.sql`, `migrations/001_init.sql`, `config/seed.js` | `backend/tests/orders.test.js` (seed + non-test guard) | verified |
-| T24 | AI Usage Log (prompt, output, how used) | P0 | `README.md`, `docs/ai-log/phase-*.md` | Phase 6 review | planned |
+| T24 | AI Usage Log (prompt, output, how used) | P0 | `README.md`, `docs/ai-log/phase-*.md` | `README.md` section 13 quotes each phase prompt verbatim, links the phase log and states what was hand-edited | verified |
 | T25 | Clean, modular, consistent code | P0 | whole repo (layer rule below) | `npm run lint` | verified |
-| T26 | Public repo, README link, live URL | P0 | `README.md` | user-owned (repo push) | planned |
+| T26 | Public repo, README link, live URL | P0 | `README.md` | README is in the repo; the public push and any live URL are user-owned. No URL is claimed | built (README); push and URL user-owned |
 | T27 | Optional: JWT auth + RBAC | P1 | `services/authService.js`, `middleware/authMiddleware.js`, `rbacMiddleware.js` | `backend/tests/securityAndResilience.test.js` (401, login, refresh replay, CSRF, RBAC) | verified |
 | T28 | Optional: AI priority score | P1 | `services/orderService.js` (`calculatePriority`) | `backend/tests/priority.test.js` | verified |
-| T29 | Optional: deployment and live URL | P1 | `README.md` (Deploy) | manual | planned |
+| T29 | Optional: deployment and live URL | P1 | `README.md` (Deferred / Roadmap) | Not deployed: SQLite needs a persistent volume and no deployment target or credentials were supplied. The smallest next step is recorded | deferred |
 | E1 | Clone order | P1 | `controllers/orderController.js`, `services/orderService.js` | `backend/tests/orders.test.js` (clone cases) | verified |
 | E2 | Optimistic locking, idempotency | P1 | `middleware/idempotency.js`, `repositories/orderRepository.js` | `backend/tests/orders.test.js` (409 stale version, idempotent replay) | verified |
 | E3 | Light and dark theme | P1 | `styles/tokens.css`, `stores/ui.js`, `components/AppHeader.vue`, `index.html` (pre-paint script) | `npm run build`; manual toggle persisted across reload in both themes, no flash | verified |

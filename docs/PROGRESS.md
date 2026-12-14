@@ -8,10 +8,20 @@
 | 4a Frontend build | done (2026-12-15) | b55ffaf | Vue 3 SPA against the live API: tokens + styles, stores, api client, order table/form, KPI bar, search and filters, clone, theme, notification drawer, Managements CRUD, DLQ, SSE + long-poll. 10 frontend tests, build 113 modules in 179 ms. |
 | 4b Motion pass | done (2026-12-15) | c9a4cc4 | Tokens + press, KPI/row entrances, badge arc and check, dialog/drawer via `@starting-style`, toast `<TransitionGroup>`, icon swap, route view transitions, 550ms card long press. 11 frontend tests; browser checks for both reduced-motion states. |
 | 5 Verify and review | done (2026-12-15) | a4f129d | 16 frontend tests; lint, build; browser pass on the production build: 0 console errors, create/status/theme/keyboard flows, axe 0 serious or critical on 7 scans, no horizontal scroll at 375/1280, CLS 0.000 throttled; Lighthouse 100/100/100. Warning badge AA, CLS, favicon 404 and 7 antislop findings fixed. |
-| 6 README and AI log | not started | | |
+| 6 README and AI log | done (2026-12-15) | pending | README with the 13 required sections in order: no live URL (SQLite needs a persistent volume), quick start, tier features, API table, architecture, dependency table, scalability, microservices plan, testing, security, assumptions, deferred items, stakeholder paragraph and the AI Usage Log. Every README command rerun: 79 backend and 16 frontend tests, lint, build (113 modules), curl login → create → PATCH, and the `AUTH_ENABLED=false` path. |
 | 7 Final audit | not started | | |
 
 ## Decisions
+
+- 2026-12-15 — Phase 6 wrote `README.md` in the order the spec lists, with evaluator-first wording. The AI Usage Log quotes each phase prompt verbatim and links the phase log in `docs/ai-log/`. No product code changed.
+- 2026-12-15 — The README puts `.env` at `backend/.env`, not the repo root, because npm runs each workspace in its own directory and the API loads `.env` from its cwd. The development defaults work with no file; both paths were run.
+- 2026-12-15 — The curl demo reads JSON with a Node one-liner instead of `jq`, because `jq` is not installed here and Node is already a prerequisite. It uses POSIX command substitution, so the README says Git Bash, WSL, macOS or Linux. The full login → create → PATCH flow and the `AUTH_ENABLED=false` shortcut were run against the live API.
+- 2026-12-15 — No live URL is claimed. SQLite needs a persistent volume and no deployment target or credentials were supplied. The reason and the smallest next step (a Render or Fly.io volume) are in the README Deferred section.
+- 2026-12-15 — All 30 direct dependencies were re-checked with `npm view` on 2026-12-15 and none had moved. Test counts are 79 backend and 16 frontend; the build still produces 113 modules. Lint and `format:check` are green.
+- 2026-12-15 — The stakeholder paragraph quotes 80% as SuDu AI's stated goal, not as a measured result of this build. No adoption, time-saving or uptime figure is claimed anywhere in the README.
+- 2026-12-15 — No antislop mode was saved on this machine. The copy rules were applied while writing the README and the text was self-audited for em dashes, invented claims and filler. This is a documentation phase; the README is the only copy surface it ships.
+- 2026-12-15 — The dependency table names `playwright-core` and `axe-core` as dev-only verification tools and `@fontsource` as the source of the self-hosted woff2 files. Lighthouse is described as a one-off measurement, not a dependency.
+- 2026-12-15 — The README says the browser verification is outside `npm test` because CI has no browser. That matches the phase 5 setup and keeps the CI job honest.
 
 - 2026-12-15 — Phase 5 added dev-only tooling: `playwright-core@1.66.0` and `axe-core@4.14.1` (versions checked with `npm view`), driven by `frontend/scripts/verify-ui.mjs` and `npm run verify:ui -w frontend`. It launches the Brave/Edge already on the machine instead of downloading Chromium. Lighthouse ran once through `npx lighthouse@13.8.0` and was not added to `package.json`: it is a measurement, not a dependency of the product.
 - 2026-12-15 — The browser pass waits for `document.getAnimations()` to settle before every axe scan. A scan taken 0–260 ms after an action reported 30 false contrast failures, because axe composites a mid-transition element's opacity into the ratio.
@@ -66,6 +76,8 @@
 
 ## Known issues
 
+- Not deployed. There is no live URL; the README says why and lists the deployment step.
+- The README curl demo assumes a POSIX shell (Git Bash, WSL, macOS or Linux) and Node for JSON parsing. PowerShell users can run the app but need the PowerShell form of the `AUTH_ENABLED` line.
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
 - The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; see the decision above.
 - The table's product column truncates at two lines and the order code never wraps, so a very long name is clamped rather than shown in full outside the dialog.
@@ -86,8 +98,8 @@
 
 ## Next
 
-Phase 6 (`docs/spec/06-docs-readme.md`): the README and the AI usage log, distilled from
-`docs/PROGRESS.md`, `docs/DESIGN-RULES.md`, `anti-slop/audit-001-2026-12-15.md` and the phase logs.
-`playwright-core` and `axe-core` belong in the tech-choices table as dev-only verification tooling.
-The motion contract stays `docs/DESIGN-RULES.md` § Motion; do not re-derive it.
+Phase 7 (`docs/spec/07-final-audit.md`): the final audit against Task.txt and the evaluation criteria.
+Re-read the README, the traceability table and the phase logs; verify every claim one more time; run
+lint, tests and build; check the Task.txt documentation bullets and the 13 README sections; then
+record the audit and commit.
 
