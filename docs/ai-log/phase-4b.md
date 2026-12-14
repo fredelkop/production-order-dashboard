@@ -82,5 +82,6 @@ Browser (Brave, dev server on :5173, measured in the page):
 
 ## Human change
 
-2026-12-15 — awaiting the user's `/export` review. No edits have been requested yet; the user
-supplies the final output export.
+2026-12-15 — human confirmed "Phase 4b is done" with `/export`; no code or copy edits requested. The
+output above was accepted as-is; commits `c9a4cc4` (motion pass, 11 tests) and `239e075` (progress
+hash) stand. The user supplies the final output export.
