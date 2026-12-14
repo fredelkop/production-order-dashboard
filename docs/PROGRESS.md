@@ -2,7 +2,7 @@
 
 | Phase | Status | Commit | Notes |
 |---|---|---|---|
-| 1 Scaffold | done (2026-12-14) | 2c83d49 | Plan, traceability, workspaces, lint, CI. Versions verified current. |
+| 1 Scaffold | done (2026-12-14) | c61eb41 | Plan, traceability, workspaces, lint, CI. Versions verified current. |
 | 2 Backend core (A P0, B P1, C P2) | not started | | |
 | 3 Backend tests | not started | | |
 | 4a Frontend build | not started | | |
