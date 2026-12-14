@@ -17,7 +17,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | T9 | Input validation (quantity positive integer, due date valid) | P0 | `middleware/validateRequest.js`, `services/orderService.js` | `backend/tests/orders.test.js` (400 cases) | verified |
 | T10 | SQLite storage | P0 | `config/db.js`, `migrations/001_init.sql`, `repositories/orderRepository.js` | `backend/tests/orders.test.js` (`:memory:`) | verified |
 | T11 | Error handling with status codes and messages | P0 | `middleware/errorHandler.js`, `config/env.js` | `backend/tests/orders.test.js` (404/409/500) | verified |
-| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js` | `npm test -w backend` | verified |
+| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js`, `securityAndResilience.test.js`, `chaos.test.js` | `cd backend && npm test` (78 passing) | verified |
 | T13 | Frontend test (order list render) | P0 | `frontend/tests/OrderTable.spec.js`, `OrderForm.spec.js` | `npm test -w frontend` | planned |
 | T14 | Testing strategy in docs | P0 | `README.md` (Testing strategy) | Phase 6 review | planned |
 | T15 | Scalability for thousands of orders | P0 | `repositories/orderRepository.js` (indexes, pagination), `README.md` | `docs/schema.sql` index review | planned |
@@ -32,17 +32,17 @@ Status values: planned → built → verified. Evidence means a command that was
 | T24 | AI Usage Log (prompt, output, how used) | P0 | `README.md`, `docs/ai-log/phase-*.md` | Phase 6 review | planned |
 | T25 | Clean, modular, consistent code | P0 | whole repo (layer rule below) | `npm run lint` | verified |
 | T26 | Public repo, README link, live URL | P0 | `README.md` | user-owned (repo push) | planned |
-| T27 | Optional: JWT auth + RBAC | P1 | `services/authService.js`, `middleware/authMiddleware.js`, `rbacMiddleware.js` | `backend/tests/securityAndResilience.test.js` | built |
+| T27 | Optional: JWT auth + RBAC | P1 | `services/authService.js`, `middleware/authMiddleware.js`, `rbacMiddleware.js` | `backend/tests/securityAndResilience.test.js` (401, login, refresh replay, CSRF, RBAC) | verified |
 | T28 | Optional: AI priority score | P1 | `services/orderService.js` (`calculatePriority`) | `backend/tests/priority.test.js` | verified |
 | T29 | Optional: deployment and live URL | P1 | `README.md` (Deploy) | manual | planned |
-| E1 | Clone order | P1 | `controllers/orderController.js`, `services/orderService.js` | `backend/tests/orders.test.js` (clone) | built |
-| E2 | Optimistic locking, idempotency | P1 | `middleware/idempotency.js`, `repositories/orderRepository.js` | `backend/tests/securityAndResilience.test.js` | built |
+| E1 | Clone order | P1 | `controllers/orderController.js`, `services/orderService.js` | `backend/tests/orders.test.js` (clone cases) | verified |
+| E2 | Optimistic locking, idempotency | P1 | `middleware/idempotency.js`, `repositories/orderRepository.js` | `backend/tests/orders.test.js` (409 stale version, idempotent replay) | verified |
 | E3 | Light and dark theme | P1 | `styles/tokens.css`, `stores/ui.js`, `components/AppHeader.vue` | `npm run build`, manual both themes | planned |
-| E4 | SSE and long-poll | P2 | `infrastructure/eventBus.js`, `controllers/eventController.js`, `routes/apiRoutes.js`, `composables/useRealtimeSync.js` | `backend/tests/securityAndResilience.test.js` (stream) | built |
-| E5 | Job queue, backoff, DLQ, DLQ page | P2 | `infrastructure/jobQueue.js`, `dlqRepository.js`, `views/FailedJobsDlqView.vue` | `backend/tests/chaos.test.js`, `securityAndResilience.test.js` | built |
-| E6 | Circuit breaker, chaos test | P2 | `infrastructure/circuitBreaker.js` | `backend/tests/chaos.test.js` | built |
-| E7 | Deep health and monitor | P2 | `controllers/healthController.js`, `infrastructure/healthMonitor.js` | `backend/tests/securityAndResilience.test.js` | built |
-| E8 | Management CRUD page, RBAC | P2 | `controllers/managementController.js`, `views/ManagementsView.vue` | `backend/tests/securityAndResilience.test.js` | built |
+| E4 | SSE and long-poll | P2 | `infrastructure/eventBus.js`, `controllers/eventController.js`, `routes/apiRoutes.js`, `composables/useRealtimeSync.js` | `backend/tests/securityAndResilience.test.js` (single-use ticket, poll) | verified |
+| E5 | Job queue, backoff, DLQ, DLQ page | P2 | `infrastructure/jobQueue.js`, `dlqRepository.js`, `views/FailedJobsDlqView.vue` | `backend/tests/chaos.test.js`, `securityAndResilience.test.js` (DLQ CRUD) | verified |
+| E6 | Circuit breaker, chaos test | P2 | `infrastructure/circuitBreaker.js` | `backend/tests/chaos.test.js` (open, half-open, recover, overflow 429) | verified |
+| E7 | Deep health and monitor | P2 | `controllers/healthController.js`, `infrastructure/healthMonitor.js` | `backend/tests/securityAndResilience.test.js` (health shape) | verified |
+| E8 | Management CRUD page, RBAC | P2 | `controllers/managementController.js`, `views/ManagementsView.vue` | `backend/tests/securityAndResilience.test.js` (CRUD + RBAC) | verified |
 | E9 | Design-system craft rules (spec 04a) | P1 | `docs/DESIGN-RULES.md`, `styles/*.css` | Phase 5 review | planned |
 | E10 | Motion rules (spec 04b) | P2 | `styles/main.css`, components | Phase 5 review | planned |
 
@@ -54,7 +54,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | S2 | `Asia/Kuala_Lumpur` business time, UTC storage, `X-Server-Time` header | P0 | `services/orderService.js` (day helper), `app.js` | `backend/tests/priority.test.js` (TZ cases), header check | verified |
 | S3 | WCAG AA, `prefers-reduced-motion`, motion < 300 ms | P0 | `styles/tokens.css`, `styles/main.css` | Phase 5 review | planned |
 | S4 | Layers: no SQL in controllers, no URL building in components | P0 | `repositories/*`, `controllers/*`, `frontend/src/api/client.js` | `npm run lint`, code review | built |
-| S5 | `/api/v1` canonical with `/api` alias; `AUTH_ENABLED=false` escape hatch | P1 | `routes/apiRoutes.js`, `config/env.js` | `backend/tests/orders.test.js` (alias), smoke run (`AUTH_ENABLED=false` bypass) | verified |
+| S5 | `/api/v1` canonical with `/api` alias; `AUTH_ENABLED=false` escape hatch | P1 | `routes/apiRoutes.js`, `config/env.js` | `backend/tests/orders.test.js` (alias), `securityAndResilience.test.js` (bypass) | verified |
 | S6 | Priority formula and tiers from spec §7 | P1 | `services/orderService.js` | `backend/tests/priority.test.js` | verified |
 
 ## Deferred (README roadmap, not built)

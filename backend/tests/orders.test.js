@@ -2,7 +2,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { getDb } from '../src/config/db.js';
 import env from '../src/config/env.js';
-import { calculatePriority, todayInKualaLumpur } from '../src/services/orderService.js';
+import { addDays, calculatePriority, todayInKualaLumpur } from '../src/services/orderService.js';
 
 env.authEnabled = false;
 const app = createApp();
@@ -170,6 +170,148 @@ describe('PATCH /api/orders/:id', () => {
   it('returns 400 for a repeated status', async () => {
     const order = await createOrder();
     await request(app).patch(`/api/orders/${order.id}`).send({ status: 'Pending' }).expect(400);
+  });
+});
+
+describe('PATCH optimistic locking', () => {
+  it('returns 409 with the latest record when the supplied version is stale', async () => {
+    const created = await request(app).post('/api/orders').send(validOrder()).expect(201);
+    const order = created.body.data;
+
+    await request(app)
+      .patch(`/api/orders/${order.id}`)
+      .send({ status: 'In Progress', version: order.version })
+      .expect(200);
+
+    const stale = await request(app)
+      .patch(`/api/orders/${order.id}`)
+      .send({ status: 'Completed', version: order.version })
+      .expect(409);
+
+    expect(stale.body.success).toBe(false);
+    expect(stale.body.data).toMatchObject({ id: order.id, status: 'In Progress', version: 2 });
+  });
+});
+
+describe('POST /api/orders/:id/clone', () => {
+  it('copies product and quantity into a new order with a new id and code', async () => {
+    const created = await request(app).post('/api/orders').send(validOrder()).expect(201);
+    const original = created.body.data;
+
+    const cloned = await request(app).post(`/api/orders/${original.id}/clone`).expect(201);
+
+    expect(cloned.body.data).toMatchObject({
+      product_name: original.product_name,
+      quantity: original.quantity,
+      status: 'Pending',
+      version: 1,
+    });
+    expect(cloned.body.data.id).not.toBe(original.id);
+    expect(cloned.body.data.order_code).not.toBe(original.order_code);
+  });
+
+  it('returns 404 when cloning a missing order', async () => {
+    await request(app).post('/api/orders/9999/clone').expect(404);
+  });
+});
+
+describe('Idempotency-Key', () => {
+  it('replays the first response instead of creating a second order', async () => {
+    const key = 'idem-key-2026-0001';
+    const first = await request(app)
+      .post('/api/orders')
+      .set('Idempotency-Key', key)
+      .send(validOrder())
+      .expect(201);
+
+    const replay = await request(app)
+      .post('/api/orders')
+      .set('Idempotency-Key', key)
+      .send(validOrder())
+      .expect(201);
+
+    expect(replay.headers['idempotent-replay']).toBe('true');
+    expect(replay.body.data.id).toBe(first.body.data.id);
+    expect((await request(app).get('/api/orders').expect(200)).body.meta.total).toBe(1);
+  });
+});
+
+describe('GET /api/orders sorting, filtering and paging', () => {
+  async function seed() {
+    const today = todayInKualaLumpur();
+    const specs = [
+      { productName: 'SMT PCB Controller Rev-D', quantity: 500, dueDate: addDays(today, 1) },
+      { productName: 'CNC Aerospace Aluminum Housing', quantity: 1, dueDate: addDays(today, 1) },
+      { productName: 'Hydraulic Manifold Block', quantity: 500, dueDate: addDays(today, 20) },
+    ];
+    const created = [];
+    for (const spec of specs) {
+      const response = await request(app).post('/api/orders').send(spec).expect(201);
+      created.push(response.body.data);
+    }
+    return created;
+  }
+
+  it('sorts by priority score descending', async () => {
+    await seed();
+
+    const response = await request(app).get('/api/orders').expect(200);
+    const scores = response.body.data.map((order) => order.priority_score);
+
+    expect(scores).toEqual([80, 60, 20]);
+    expect(response.body.data[0].product_name).toBe('SMT PCB Controller Rev-D');
+  });
+
+  it('breaks a priority tie with the earlier due date', async () => {
+    const today = todayInKualaLumpur();
+    await request(app)
+      .post('/api/orders')
+      .send({ productName: 'Servo Actuator', quantity: 125, dueDate: addDays(today, 7) })
+      .expect(201);
+    await request(app)
+      .post('/api/orders')
+      .send({ productName: 'Manifold Block', quantity: 25, dueDate: addDays(today, 6) })
+      .expect(201);
+
+    const response = await request(app).get('/api/orders').expect(200);
+
+    expect(response.body.data.map((order) => order.priority_score)).toEqual([45, 45]);
+    expect(response.body.data.map((order) => order.product_name)).toEqual([
+      'Manifold Block',
+      'Servo Actuator',
+    ]);
+  });
+
+  it('filters by status and searches product name or order code', async () => {
+    const [first, second] = await seed();
+    await request(app).patch(`/api/orders/${second.id}`).send({ status: 'In Progress' }).expect(200);
+
+    const inProgress = await request(app)
+      .get('/api/orders')
+      .query({ status: 'in progress' })
+      .expect(200);
+    expect(inProgress.body.data).toHaveLength(1);
+    expect(inProgress.body.data[0].id).toBe(second.id);
+
+    const byName = await request(app).get('/api/orders').query({ q: 'manifold' }).expect(200);
+    expect(byName.body.data).toHaveLength(1);
+    expect(byName.body.data[0].product_name).toBe('Hydraulic Manifold Block');
+
+    const byCode = await request(app)
+      .get('/api/orders')
+      .query({ q: first.order_code })
+      .expect(200);
+    expect(byCode.body.data).toHaveLength(1);
+    expect(byCode.body.data[0].id).toBe(first.id);
+  });
+
+  it('pages the result set with correct meta', async () => {
+    await seed();
+
+    const response = await request(app).get('/api/orders').query({ limit: 2, page: 2 }).expect(200);
+
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.meta).toEqual({ total: 3, page: 2, limit: 2, totalPages: 2 });
   });
 });
 

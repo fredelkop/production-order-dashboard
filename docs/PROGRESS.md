@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 1 Scaffold | done (2026-12-14) | c61eb41 | Plan, traceability, workspaces, lint, CI. Versions verified current. |
 | 2 Backend core (A P0, B P1, C P2) | done (2026-12-14) | 3474a9f | Steps A, B and C all built. 41 backend tests pass; every contract endpoint smoke-tested against a file database. |
-| 3 Backend tests | not started | | |
+| 3 Backend tests | done (2026-12-15) | pending | 78 tests, 4 suites: orders (clone, idempotency, sort, paging, 409), security/resilience (auth, refresh replay, CSRF, RBAC, managements, DLQ, health, SSE ticket, 429), chaos (retry, DLQ landing, breaker, queue overflow). |
 | 4a Frontend build | not started | | |
 | 4b Motion pass | not started | | |
 | 5 Verify and review | not started | | |
@@ -13,6 +13,11 @@
 
 ## Decisions
 
+- 2026-12-15 — Phase 3 keeps its original two suites plus `chaos.test.js`; the extra `priority.test.js` from phase 2 already covers every boundary in overview §7, so it was not duplicated.
+- 2026-12-15 — `securityAndResilience.test.js` logs in once per role in `beforeAll` because the login limiter allows 20 requests per minute per IP. The 429 case is the last describe in the file and loops until the limiter trips instead of assuming a request count.
+- 2026-12-15 — The SSE single-use ticket is exercised over a real loopback `fetch` (aborted after the headers) because Supertest waits for a stream to end. The ticket is deleted before the first byte, so the replay 401 cannot race the abort.
+- 2026-12-15 — Chaos tests use Jest modern fake timers (`advanceTimersByTimeAsync`) so retry backoff and breaker reset run in milliseconds, and set `env.mesFailureRate = 0` to keep the random MES stub out of every suite.
+- 2026-12-15 — The illegal-transition 400 is asserted with an Operator token in the security suite: `AUTH_ENABLED=false` signs the caller in as an Admin, who may reopen any order, so the P0 suite cannot see that rule.
 - 2026-12-14 — Phase naming: the prompt left `<phase file>`; `PROGRESS.md` said "Next: Phase 2", so phase 2 was done. No phase 3 work.
 - 2026-12-14 — Migrations are split (`001_init`, `002_security`, `003_resilience`) instead of one file, because a migration that has run must never be edited; each tier owns its tables.
 - 2026-12-14 — `AUTH_ENABLED=false` signs the caller in as a demo Admin. That is why the P0 suite sees the Admin override that can reopen a Completed order; the non-admin 400 is a phase 3 case with auth on.
@@ -31,7 +36,8 @@
 
 ## Known issues
 
-- `npm run test` at the repo root still fails on the frontend workspace (no tests until phase 4a) and `npm run build` still fails (no `index.html`). Backend is green: 41 tests, `npm run lint` exit 0.
+- `npm run test` at the repo root still fails on the frontend workspace (no tests until phase 4a) and `npm run build` still fails (no `index.html`). Backend is green: 78 tests, `npm run lint` exit 0 at the root.
+- The 429 case in `securityAndResilience.test.js` must stay the last describe in that file: the login limiter is a per-IP singleton for the whole suite, so any test added after it would see 429.
 - Unique order codes come from `MAX(order_code)` inside a synchronous transaction. Correct on one process; a second writer would need a retry on the unique index. Fine for a single-node SQLite deployment, and the index catches it if not.
 - The SSE/long-poll history is a 100-event in-memory ring buffer per process. A client reconnecting after more than 100 events, or a second API process, falls back to a full refresh; no cross-process fan-out.
 - The rate limiter uses the default in-memory store, so limits are per process. A second instance would double the effective allowance.
@@ -40,8 +46,7 @@
 
 ## Next
 
-Phase 3 (`docs/spec/03-backend-tests.md`): finish `orders.test.js` (clone, idempotency, pagination, sort), add
-`securityAndResilience.test.js` (auth, refresh replay, CSRF, RBAC, rate limit, `AUTH_ENABLED=false`,
-managements CRUD, DLQ, health, SSE ticket) and `chaos.test.js` (retry/backoff, DLQ landing, breaker
-open/half-open/recover, queue overflow 429).
+Phase 4a (`docs/spec/04a-frontend-build.md`): the Vue 3 SPA against the verified API — Pinia stores,
+order table and form, KPI bar, flash alerts, light/dark theme, then the skills listed for that phase.
+`docs/DESIGN-RULES.md` has to be filled before the components land.
 
