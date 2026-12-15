@@ -41,6 +41,11 @@ export const idParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
 
+// Users use opaque string ids (`usr_...`), unlike the numeric order, management and DLQ ids.
+export const userIdParamSchema = z.object({
+  id: z.string().trim().min(3).max(80),
+});
+
 export const createOrderSchema = z.object({
   productName: z
     .string()
@@ -138,6 +143,48 @@ export const notificationQuerySchema = z.object({
     .optional(),
   sort: sortParam('notifications'),
 });
+
+const USER_ROLES = ['Admin', 'Production Manager', 'Shop Floor Operator'];
+const USER_STATUSES = ['pending', 'approved', 'rejected', 'suspended'];
+
+export const listUsersQuerySchema = z.object({
+  page,
+  limit,
+  q: z.string().trim().max(120).optional(),
+  status: z.enum(USER_STATUSES).optional(),
+  role: z.enum(USER_ROLES).optional(),
+  sort: sortParam('users'),
+});
+
+export const createUserSchema = z.object({
+  name: z.string().trim().min(2, 'Enter a full name').max(120),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(200)
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter a valid email address'),
+  role: z.enum(USER_ROLES, 'Choose a role'),
+  status: z.enum(['approved', 'pending']).default('approved'),
+  sendInvite: z.boolean().default(true),
+});
+
+export const updateUserSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Enter a full name').max(120).optional(),
+    role: z.enum(USER_ROLES, 'Choose a role').optional(),
+    status: z.enum(USER_STATUSES).optional(),
+    statusReason: z.string().trim().max(300).optional(),
+    version: z.coerce.number().int().min(1).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.name && !value.role && !value.status) {
+      ctx.addIssue({ code: 'custom', message: 'Nothing to update' });
+    }
+    if (value.status === 'rejected' && (value.statusReason ?? '').length < 3) {
+      ctx.addIssue({ code: 'custom', message: 'Give a reason for the rejection', path: ['statusReason'] });
+    }
+  });
 
 export const managementSchema = z.object({
   code: z

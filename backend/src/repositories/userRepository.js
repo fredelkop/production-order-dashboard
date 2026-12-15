@@ -1,7 +1,12 @@
 import { getDb } from '../config/db.js';
+import { orderBy } from '../sort.js';
 
 const COLUMNS =
   'id, email, name, password_hash, google_sub, email_verified_at, role, requested_role, status, status_reason, approved_by, approved_at, last_login_at, version, created_at, updated_at';
+
+// Everything an administrator may see: the password hash never leaves the repository.
+const PUBLIC_COLUMNS =
+  'id, email, name, google_sub, email_verified_at, role, requested_role, status, status_reason, approved_by, approved_at, last_login_at, version, created_at, updated_at';
 
 export function insert(user) {
   const now = user.now ?? new Date().toISOString();
@@ -37,6 +42,72 @@ export function findById(id) {
 
 export function findByEmail(email) {
   return getDb().prepare(`SELECT ${COLUMNS} FROM users WHERE email = ?`).get(email);
+}
+
+export function findPublicById(id) {
+  return getDb().prepare(`SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = ?`).get(id);
+}
+
+export function list({ search, status, role, page, limit, sort }) {
+  const filters = [];
+  const params = [];
+  if (status) {
+    filters.push('status = ?');
+    params.push(status);
+  }
+  if (role) {
+    filters.push('role = ?');
+    params.push(role);
+  }
+  if (search) {
+    filters.push("(name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\')");
+    const like = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+    params.push(like, like);
+  }
+  const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const db = getDb();
+  const total = db.prepare(`SELECT COUNT(*) AS total FROM users ${where}`).get(...params).total;
+  const rows = db
+    .prepare(
+      `SELECT ${PUBLIC_COLUMNS} FROM users ${where} ORDER BY ${orderBy('users', sort)} LIMIT ? OFFSET ?`,
+    )
+    .all(...params, limit, (page - 1) * limit);
+  return { rows, total };
+}
+
+export function countPending() {
+  return getDb().prepare("SELECT COUNT(*) AS total FROM users WHERE status = 'pending'").get().total;
+}
+
+/** Returns `{ record, conflict }`: a stale version is a conflict, not a silent overwrite. */
+export function update(id, changes) {
+  const current = findById(id);
+  if (!current) return { record: null, conflict: false };
+  if (changes.version !== undefined && changes.version !== current.version) {
+    return { record: findPublicById(id), conflict: true };
+  }
+  const info = getDb()
+    .prepare(
+      `UPDATE users SET name = ?, role = ?, status = ?, status_reason = ?, approved_by = ?,
+        approved_at = ?, version = version + 1, updated_at = ?
+       WHERE id = ? AND version = ?`,
+    )
+    .run(
+      changes.name,
+      changes.role,
+      changes.status,
+      changes.statusReason ?? null,
+      changes.approvedBy ?? null,
+      changes.approvedAt ?? null,
+      new Date().toISOString(),
+      id,
+      current.version,
+    );
+  return { record: findPublicById(id), conflict: info.changes === 0 };
+}
+
+export function remove(id) {
+  return getDb().prepare('DELETE FROM users WHERE id = ?').run(id).changes === 1;
 }
 
 export function findByGoogleSub(googleSub) {

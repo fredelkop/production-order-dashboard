@@ -7,7 +7,7 @@ const PAGE_LIMIT = 10;
 export const useDlqStore = defineStore('dlq', () => {
   const rows = ref([]);
   const meta = ref({ total: 0, page: 1, limit: PAGE_LIMIT, totalPages: 0 });
-  const filters = ref({ status: '', page: 1, limit: PAGE_LIMIT });
+  const filters = ref({ status: '', page: 1, limit: PAGE_LIMIT, sort: '' });
   const loading = ref(false);
   const error = ref('');
   const busyId = ref(null);
@@ -15,7 +15,7 @@ export const useDlqStore = defineStore('dlq', () => {
 
   async function fetchJobs(patch) {
     if (patch) Object.assign(filters.value, patch);
-    const { status, page, limit } = filters.value;
+    const { status, page, limit, sort } = filters.value;
     loading.value = true;
     error.value = '';
     try {
@@ -23,6 +23,7 @@ export const useDlqStore = defineStore('dlq', () => {
         page,
         limit,
         ...(status ? { status } : {}),
+        ...(sort ? { sort } : {}),
       });
       rows.value = data;
       meta.value = pageMeta;

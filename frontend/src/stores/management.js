@@ -7,14 +7,14 @@ const PAGE_LIMIT = 10;
 export const useManagementStore = defineStore('managements', () => {
   const rows = ref([]);
   const meta = ref({ total: 0, page: 1, limit: PAGE_LIMIT, totalPages: 0 });
-  const filters = ref({ q: '', active: '', page: 1, limit: PAGE_LIMIT });
+  const filters = ref({ q: '', active: '', page: 1, limit: PAGE_LIMIT, sort: '' });
   const loading = ref(false);
   const error = ref('');
   const saving = ref(false);
 
   async function fetchManagements(patch) {
     if (patch) Object.assign(filters.value, patch);
-    const { q, active, page, limit } = filters.value;
+    const { q, active, page, limit, sort } = filters.value;
     loading.value = true;
     error.value = '';
     try {
@@ -23,6 +23,7 @@ export const useManagementStore = defineStore('managements', () => {
         limit,
         ...(q ? { q } : {}),
         ...(active ? { active } : {}),
+        ...(sort ? { sort } : {}),
       });
       rows.value = data;
       meta.value = pageMeta;

@@ -7,7 +7,7 @@ const PAGE_LIMIT = 10;
 export const useOrderStore = defineStore('orders', () => {
   const rows = ref([]);
   const meta = ref({ total: 0, page: 1, limit: PAGE_LIMIT, totalPages: 0 });
-  const filters = ref({ status: '', q: '', page: 1, limit: PAGE_LIMIT });
+  const filters = ref({ status: '', q: '', page: 1, limit: PAGE_LIMIT, sort: '' });
   const loading = ref(false);
   const error = ref('');
   const saving = ref(false);
@@ -20,8 +20,14 @@ export const useOrderStore = defineStore('orders', () => {
   const hasFilters = computed(() => Boolean(filters.value.status || filters.value.q));
 
   function queryParams() {
-    const { status, q, page, limit } = filters.value;
-    return { page, limit, ...(status ? { status } : {}), ...(q ? { q } : {}) };
+    const { status, q, page, limit, sort } = filters.value;
+    return {
+      page,
+      limit,
+      ...(status ? { status } : {}),
+      ...(q ? { q } : {}),
+      ...(sort ? { sort } : {}),
+    };
   }
 
   async function fetchOrders(patch) {

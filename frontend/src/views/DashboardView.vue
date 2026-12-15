@@ -9,12 +9,18 @@ import { useAuthStore } from '../stores/auth.js';
 import { useOrderStore } from '../stores/order.js';
 import { useDebounce } from '../composables/useDebounce.js';
 import { useFeedback } from '../composables/useFeedback.js';
+import { useTableSort } from '../composables/useTableSort.js';
 import { formatNumber } from '../format.js';
 
 const auth = useAuthStore();
 const orders = useOrderStore();
 const feedback = useFeedback();
 const debounce = useDebounce(250);
+
+const { sort: tableSort, toggle: toggleSort } = useTableSort({
+  fields: ['order_code', 'product_name', 'quantity', 'status', 'priority_score', 'due_date'],
+  onChange: (value) => orders.fetchOrders({ sort: value, page: 1 }),
+});
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -102,7 +108,11 @@ function onKeydown(event) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown));
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown);
+  // A shared `?sort=` link must reach the first request, not just the header arrow.
+  if (tableSort.value) orders.fetchOrders({ sort: tableSort.value, page: 1 });
+});
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
 function openCreate() {
@@ -260,8 +270,10 @@ function goToPage(page) {
               ? 'Create the first production order to start the queue.'
               : 'Ask a production manager to create the first order.'
         "
+        :sort="tableSort"
         @update-status="changeStatus"
         @clone="openClone"
+        @sort="toggleSort"
       >
         <template #footer>
           <div v-if="orders.rows.length" class="pagination">

@@ -13,7 +13,7 @@
 | 8A Auth backend, mail, notifications | done (2026-12-15) | eba0cf3 | Migration 004: `users`, `sessions`, `password_resets`, `user_audit`, `notifications`, `production_orders.deleted_at` + partial live index; `refresh_tokens` dropped. DB-backed auth (register/approve status codes, scrypt, progressive lockout, reCAPTCHA v3, Google ID tokens, forgot/reset), Nodemailer with file outbox, notification feed plus `notification.created` events, bootstrap admin. 112 backend tests pass (33 new). |
 | 8B Curl token, idle timeout, order delete, seed and cleanup | done (2026-12-15) | 3d6878e | `/auth/token` + refresh in the body, 30-minute idle timeout enforced on access and refresh (background routes exempt, SSE closes on idle), order soft delete/restore with audit and RBAC, `sort=field:dir` whitelist for orders, managements, DLQ and notifications, 14 orders + 6 managements + 12 notifications + 8 users seeded idempotently, `db:reset` / `db:cleanup` and a daily cleanup job. 141 backend tests (29 new); live `curl.exe` login → list → create → patch → delete → restore → refresh. |
 | 8C Auth UI | done (2026-12-15) | 22e5126 | Real sign-in, register, forgot/reset, Awaiting Confirmation with 15 s polling, Google button behind env keys, client idle warning and redirect, route guards, demo role switcher removed. 36 frontend tests (20 new); browser: register → pending → approve → sign in, reset mail token → new password; axe 0 on five auth pages, phase 5 suite still green. |
-| 8D Users page, admin header, DataTable, 320px | not started | | |
+| 8D Users page, admin header, DataTable, 320px | done (2026-12-15) | pending | `/api/admin/users` CRUD (search, status, role, paging, `sort=`; version-checked PATCH with 409 + latest record, self and last-Admin guards, session revoke on role/status change, audit rows, invite/reset mail) plus the Users page (status tabs with a live pending count, role filter, bulk approve/reject, detail drawer with audit history) and the role-aware header with a <768px drawer. One `DataTable` + `useTableSort` now drives orders, managements, failed jobs and users with `?sort=field:dir`; a phone select replaces the hidden header row. 156 backend tests (15 new), 42 frontend (6 new), 133-module build; `npm run test:e2e` sweep 68 passed, 4 skipped, 0 failed at five sizes in both themes. |
 | 8E Motion | not started | | |
 | 8F Tests, e2e, review | not started | | |
 | 8G README and AI log | not started | | |
@@ -58,6 +58,15 @@
 - 2026-12-15 — The bootstrap admin is created approved with no password unless `ADMIN_BOOTSTRAP_PASSWORD` is set, because the owner signs in with Google. A generated password would have had to be printed to a log, and the phase forbids secrets in logs.
 - 2026-12-15 — The top-999 common-password list lives in `shared/commonPasswords.js` so 8C can import the same list into the client without a second copy drifting. The server enforces it now; the client is a later session.
 - 2026-12-15 — `AppError` gained optional `code` and `retryAfter`. The code is what the client switches on (`ACCOUNT_PENDING`, `ACCOUNT_REJECTED`, `ACCOUNT_SUSPENDED`, `RECAPTCHA_FAILED`, `RESET_INVALID`), so the Awaiting Confirmation page never has to match message text.
+- 2026-12-15 — Phase 8D baseline before the first edit: 10 backend suites, 141 tests; 6 frontend files, 36 tests. After it: 11 suites, 156 tests; 7 files, 42 tests.
+- 2026-12-15 — Section 5 reads as UI work, but there was no admin users API, so 8D added `/api/admin/users` through the existing layers. It reuses the auth pieces that already own the hard parts: `issuePasswordReset` for invite and reset, `auditRepository.insertUserAudit`, `publish('user.approved')` and the approval/rejection mail templates.
+- 2026-12-15 — The users list never selects `password_hash` or `google_sub`: one `PUBLIC_COLUMNS` constant serves list, detail and every returned row. Delete is hard, as the spec asks; `user_audit.target_id` has no foreign key so the trail survives it, and `sessions` / `password_resets` cascade.
+- 2026-12-15 — Optimistic locking on users is a version compare inside the UPDATE (`WHERE id = ? AND version = ?`), so a stale PATCH is a 409 carrying the current row rather than a silent overwrite. The same guard protects the last active Admin: a demote, suspend or delete that would leave zero approved Admins is refused with the latest record.
+- 2026-12-15 — A role or status change revokes that user's sessions immediately. Approving or rejecting also sends mail; a rejected account stores the reason in `status_reason` so the detail drawer can show it later.
+- 2026-12-15 — Bulk approve and bulk reject loop the single-user PATCH with `Promise.allSettled` and report how many failed. One extra endpoint would be another version-check path to test for a list that is ten rows per page.
+- 2026-12-15 — Sort lives in the URL (`?sort=field:dir`) via one `useTableSort` composable, and each store passes it through to the server; the whitelist stays in `sort.js` on the backend. The phone control is a labelled select plus a direction button because below 640px the table header row is deliberately hidden.
+- 2026-12-15 — Shift-click secondary sort is the spec's optional half and was not built; the server order already carries a stable `id` tiebreak per resource.
+- 2026-12-15 — The 320px sweep found one real root cause, twice: `.page` and `.stack` are single-column grids whose implicit `auto` track grew to a wide child, dragging the whole page sideways. Both now use `minmax(0, 1fr)`, and `.tabs` can shrink and scroll inside its own strip.
 - 2026-12-15 — Login lockout is progressive per account+IP (5 failures in 15 minutes) and per IP (20), both env-tunable, with `Retry-After`. The store is an in-memory module behind a small interface; Redis stays a roadmap item.
 - 2026-12-15 — Backend tests now seed their own users instead of relying on hard-coded demo accounts. The `AUTH_ENABLED=false` bypass still signs in as a demo Admin, so the P0 suite is unchanged.
 - 2026-12-15 — The frontend was not touched in 8A: it still auto-signs in as the demo Admin and will not work against real auth until 8B seeds demo accounts and 8C ships the auth screens.
@@ -132,11 +141,13 @@
 ## Known issues
 
 - Not deployed. There is no live URL; the README says why and lists the deployment step.
-- The Users page does not exist yet (8D), so an administrator cannot approve the pending accounts from the UI; the browser test approved one out of band with a single `update users set status='approved'`. Sign-in, register and the awaiting page are fully wired.
+- The Users page did not exist during the 8C browser pass, so an administrator approved one pending account out of band with a single `update users set status='approved'`. 8D built the page; `npm run db:reset` reseeds the original 2 pending, 1 rejected and 1 suspended accounts.
 - After registering, the awaiting page has no status token until the applicant signs in once: the server keeps `/auth/register` identical for new and existing emails. That 403 `ACCOUNT_PENDING` response is expected and shows in the browser's network log as one 403; the page console itself stays clean.
 - Google sign-in and the reCAPTCHA widget are hidden until `VITE_GOOGLE_CLIENT_ID` / `VITE_RECAPTCHA_SITE_KEY` are set. Neither could be exercised in a browser here, so the iframe and a real captcha token remain unverified.
 - The idle timeout was verified by unit tests (fake timers) and by the server's `SESSION_IDLE_TIMEOUT` tests, not by waiting 30 minutes in a browser.
-- Sorting is server-side for orders, managements, DLQ and notifications. The users list and the table UI that drives `sort=` are 8D, and the sort animation is 8E.
+- Sorting is server-side for orders, managements, DLQ, users and notifications, and every table UI drives it from `?sort=field:dir`. Shift-click secondary sort is the spec's optional half and was not built. The FLIP row animation and the 40 ms stagger when a new page of rows arrives are 8E.
+- `npm run test:e2e` needs the API on :3001, `vite preview` on :4173 and a local Chromium-family browser, exactly like `verify:ui`. The CI job that starts both servers and installs Chromium is the e2e harness the spec assigns to 8F; until then the sweep is a local gate.
+- The notification drawer sorts its in-memory feed (newest/oldest) because section 5.3 names that control. The feed itself is still `ui.notifications`, not the server list; 8E rebuilds it with the mark-as-read and drag work.
 - Access tokens issued before 8B have no `sid` claim, so they never hit the idle check; they expire within 15 minutes. No action needed, and no migration is possible for a stateless token.
 - `sessions` gains one row per refresh. `npm run db:cleanup` removes expired and long-revoked rows; on a very chatty client the table grows between daily runs.
 - `db:cleanup` and `db:reset` both take an exclusive lock. Running either while the API is serving will block until `busy_timeout` (5 s) expires.
@@ -170,8 +181,10 @@
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
-Phase 8D: the Users page — list, filters, approve/reject/suspend, role change, the admin header
-entry, the shared DataTable with the sort UI, and the 320px pass. 8C left `meta.admin` routes
-guarded and a `/forbidden` page, so a non-admin is already turned away rather than shown an empty
-list.
+Phase 8E: the motion pass. The shared-element morph from a CTA pill into its modal and the 150 ms
+modal exit (7.1), spring 400/28 drags and toggles with swipe-to-delete and mark-as-read (7.2), the
+action-button state morph including the SweetAlert hand-off (7.3), the 40 ms stagger capped at 12
+rows (7.4), layout animation when a row leaves (7.5), optimistic updates on every table (7.6) and
+rolling digits on the KPI counts, the pending badge and the notification unread count (7.7).
+8D left every table on `DataTable` with server-side `sort=`, so 8E only adds motion on top of it.
 

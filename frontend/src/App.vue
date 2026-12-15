@@ -9,12 +9,14 @@ import { api } from './api/client.js';
 import { useAuthStore } from './stores/auth.js';
 import { useOrderStore } from './stores/order.js';
 import { useUiStore } from './stores/ui.js';
+import { useUserStore } from './stores/users.js';
 import { useIdleTimeout } from './composables/useIdleTimeout.js';
 import { useRealtimeSync } from './composables/useRealtimeSync.js';
 
 const auth = useAuthStore();
 const orders = useOrderStore();
 const ui = useUiStore();
+const users = useUserStore();
 const route = useRoute();
 const router = useRouter();
 const drawerOpen = ref(false);
@@ -30,6 +32,8 @@ function handleEvent(event) {
     ui.notify('Order updated', `${event.data.order_code} is now ${event.data.status}`, 'success');
   } else if (event.type === 'job.failed') {
     ui.notify('Job failed', `${event.data.jobType} moved to dead letters`, 'error');
+  } else if (event.type === 'user.registered' && auth.isAdmin) {
+    users.loadPendingCount();
   }
 }
 
@@ -91,6 +95,8 @@ watch(
     Promise.all([orders.fetchOrders(), orders.loadCounts()]).catch(() => {
       // The table shows its own error state; a failed first load must not block the shell.
     });
+    if (auth.isAdmin) users.loadPendingCount();
+    else users.pendingCount = 0;
   },
   { immediate: true },
 );

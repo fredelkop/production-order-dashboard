@@ -1,21 +1,38 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import AppIcon from './AppIcon.vue';
+import BaseDialog from './BaseDialog.vue';
 import { useAuthStore } from '../stores/auth.js';
 import { useUiStore } from '../stores/ui.js';
+import { useUserStore } from '../stores/users.js';
 
 const emit = defineEmits(['open-notifications', 'sign-out']);
 
 const route = useRoute();
 const auth = useAuthStore();
 const ui = useUiStore();
+const users = useUserStore();
+const menuOpen = ref(false);
 
 const navItems = computed(() => [
-  { to: '/', label: 'Orders' },
-  { to: '/managements', label: 'Items' },
-  ...(auth.isAdmin ? [{ to: '/dlq', label: 'Failed jobs' }] : []),
+  { to: '/', label: 'Dashboard' },
+  { to: '/managements', label: 'Managements' },
+  ...(auth.isAdmin
+    ? [
+        { to: '/admin/users', label: 'Users', count: users.pendingCount },
+        { to: '/dlq', label: 'Failed jobs' },
+      ]
+    : []),
 ]);
+
+// A navigation ends the mobile menu's job.
+watch(
+  () => route.fullPath,
+  () => {
+    menuOpen.value = false;
+  },
+);
 
 const HEALTH = {
   ok: 'API healthy',
@@ -54,6 +71,8 @@ const healthDetail = computed(() => {
           :aria-current="route.path === item.to ? 'page' : null"
         >
           {{ item.label }}
+          <span v-if="item.count" class="nav-link__count" aria-hidden="true">{{ item.count }}</span>
+          <span v-if="item.count" class="visually-hidden">, {{ item.count }} pending</span>
         </RouterLink>
       </nav>
 
@@ -66,12 +85,7 @@ const healthDetail = computed(() => {
         <div class="user-chip">
           <span class="user-chip__name">{{ auth.user?.name }}</span>
           <span class="badge badge--role">{{ auth.user?.role }}</span>
-          <button
-            type="button"
-            class="icon-btn"
-            aria-label="Sign out"
-            @click="emit('sign-out')"
-          >
+          <button type="button" class="icon-btn" aria-label="Sign out" @click="emit('sign-out')">
             <AppIcon name="logout" />
           </button>
         </div>
@@ -99,7 +113,47 @@ const healthDetail = computed(() => {
             ui.unreadCount
           }}</span>
         </button>
+
+        <button
+          type="button"
+          class="icon-btn header__menu"
+          aria-label="Open menu"
+          :aria-expanded="menuOpen"
+          @click="menuOpen = true"
+        >
+          <AppIcon name="menu" />
+        </button>
       </div>
     </div>
   </header>
+
+  <BaseDialog :open="menuOpen" title="Menu" drawer @close="menuOpen = false">
+    <nav class="menu-drawer" aria-label="Main">
+      <RouterLink
+        v-for="item in navItems"
+        :key="item.to"
+        :to="item.to"
+        class="menu-drawer__link"
+        :aria-current="route.path === item.to ? 'page' : null"
+      >
+        <span>{{ item.label }}</span>
+        <span v-if="item.count" class="nav-link__count" aria-hidden="true">{{ item.count }}</span>
+      </RouterLink>
+    </nav>
+    <div class="menu-drawer__account">
+      <p class="menu-drawer__name">{{ auth.user?.name }}</p>
+      <span class="badge badge--role">{{ auth.user?.role }}</span>
+      <button
+        type="button"
+        class="btn btn--secondary"
+        @click="
+          menuOpen = false;
+          emit('sign-out');
+        "
+      >
+        <AppIcon name="logout" />
+        Sign out
+      </button>
+    </div>
+  </BaseDialog>
 </template>

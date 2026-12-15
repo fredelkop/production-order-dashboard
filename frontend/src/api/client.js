@@ -197,6 +197,14 @@ export const api = {
     retry: (id) => request({ method: 'post', url: `/admin/dlq/${id}/retry` }),
     remove: (id) => request({ method: 'delete', url: `/admin/dlq/${id}` }),
   },
+  users: {
+    list: (params) => request({ method: 'get', url: '/admin/users', params }),
+    get: (id) => request({ method: 'get', url: `/admin/users/${id}` }),
+    create: (body) => request({ method: 'post', url: '/admin/users', data: body }),
+    update: (id, body) => request({ method: 'patch', url: `/admin/users/${id}`, data: body }),
+    sendReset: (id) => request({ method: 'post', url: `/admin/users/${id}/reset-password` }),
+    remove: (id) => request({ method: 'delete', url: `/admin/users/${id}` }),
+  },
   health: () => request({ method: 'get', url: '/health' }),
   events: {
     ticket: () => request({ method: 'post', url: '/events/ticket' }),

@@ -298,22 +298,26 @@ export async function googleComplete({ signupTicket, requestedRole }) {
   return { status: 'pending' };
 }
 
+// One reset-link implementation: the owner's "forgot password" and an administrator's "send reset"
+// both write the same hashed, single-use 30-minute token.
+export async function issuePasswordReset(user) {
+  passwordResetRepository.invalidateForUser(user.id);
+  const token = randomBytes(32).toString('base64url');
+  passwordResetRepository.insert({
+    id: `pr_${randomUUID()}`,
+    userId: user.id,
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+  });
+  const link = `${env.appBaseUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  await mailService.send(mailService.passwordReset(user, link));
+}
+
 export async function forgot({ email, recaptchaToken }) {
   await recaptchaService.verify(recaptchaToken, 'forgot');
   const user = userRepository.findByEmail(email);
 
-  if (user) {
-    passwordResetRepository.invalidateForUser(user.id);
-    const token = randomBytes(32).toString('base64url');
-    passwordResetRepository.insert({
-      id: `pr_${randomUUID()}`,
-      userId: user.id,
-      tokenHash: hashToken(token),
-      expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
-    });
-    const link = `${env.appBaseUrl}/reset-password?token=${encodeURIComponent(token)}`;
-    await mailService.send(mailService.passwordReset(user, link));
-  }
+  if (user) await issuePasswordReset(user);
 
   return { sent: true };
 }

@@ -49,6 +49,12 @@ export const router = createRouter({
       component: () => import('./views/FailedJobsDlqView.vue'),
     },
     {
+      path: '/admin/users',
+      name: 'admin-users',
+      component: () => import('./views/UsersView.vue'),
+      meta: { admin: true },
+    },
+    {
       path: '/forbidden',
       name: 'forbidden',
       component: () => import('./views/ForbiddenView.vue'),

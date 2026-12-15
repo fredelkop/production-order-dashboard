@@ -6,6 +6,7 @@ import * as healthController from '../controllers/healthController.js';
 import * as managementController from '../controllers/managementController.js';
 import * as notificationController from '../controllers/notificationController.js';
 import * as orderController from '../controllers/orderController.js';
+import * as userController from '../controllers/userController.js';
 import {
   authenticate,
   backgroundTraffic,
@@ -209,6 +210,43 @@ export function apiRoutes() {
     requireRole('Admin'),
     validateRequest({ params: schemas.idParamSchema }),
     dlqController.purge,
+  );
+
+  router.get(
+    '/admin/users',
+    requireRole('Admin'),
+    validateRequest({ query: schemas.listUsersQuerySchema }),
+    userController.list,
+  );
+  router.post(
+    '/admin/users',
+    requireRole('Admin'),
+    validateRequest({ body: schemas.createUserSchema }),
+    userController.create,
+  );
+  router.get(
+    '/admin/users/:id',
+    requireRole('Admin'),
+    validateRequest({ params: schemas.userIdParamSchema }),
+    userController.get,
+  );
+  router.patch(
+    '/admin/users/:id',
+    requireRole('Admin'),
+    validateRequest({ params: schemas.userIdParamSchema, body: schemas.updateUserSchema }),
+    userController.update,
+  );
+  router.post(
+    '/admin/users/:id/reset-password',
+    requireRole('Admin'),
+    validateRequest({ params: schemas.userIdParamSchema }),
+    userController.sendReset,
+  );
+  router.delete(
+    '/admin/users/:id',
+    requireRole('Admin'),
+    validateRequest({ params: schemas.userIdParamSchema }),
+    userController.remove,
   );
 
   return router;

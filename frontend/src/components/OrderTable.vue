@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
+import DataTable from './DataTable.vue';
 import PriorityBadge from './PriorityBadge.vue';
 import StatusBadge from './StatusBadge.vue';
 import { serverNow } from '../api/client.js';
@@ -12,10 +13,21 @@ const props = defineProps({
   busyId: { type: [Number, String], default: null },
   canWrite: { type: Boolean, default: false },
   isAdmin: { type: Boolean, default: false },
+  sort: { type: String, default: '' },
   emptyTitle: { type: String, default: 'No orders yet' },
   emptyMessage: { type: String, default: 'Create the first production order to start the queue.' },
 });
-const emit = defineEmits(['update-status', 'clone']);
+const emit = defineEmits(['update-status', 'clone', 'sort']);
+
+const COLUMNS = [
+  { key: 'order_code', label: 'Order ID', field: 'order_code', class: 'cell-code' },
+  { key: 'product_name', label: 'Product name', field: 'product_name' },
+  { key: 'quantity', label: 'Quantity', field: 'quantity', class: 'cell-number' },
+  { key: 'status', label: 'Status', field: 'status' },
+  { key: 'priority_score', label: 'Priority', field: 'priority_score' },
+  { key: 'due_date', label: 'Due date', field: 'due_date' },
+  { key: 'actions', label: 'Actions', class: 'cell-actions' },
+];
 
 const today = todayInKL(serverNow());
 
@@ -76,90 +88,72 @@ function overdue(order) {
 </script>
 
 <template>
-  <div class="table-card">
-    <p class="visually-hidden" aria-live="polite">{{ loading ? 'Loading orders…' : '' }}</p>
-    <div v-if="loading || rows.length" class="table-scroll">
-      <table class="table" :aria-busy="loading">
-        <caption class="visually-hidden">
-          Production orders, highest priority first
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Order ID</th>
-            <th scope="col">Product name</th>
-            <th scope="col" class="cell-number">Quantity</th>
-            <th scope="col">Status</th>
-            <th scope="col">Priority</th>
-            <th scope="col">Due date</th>
-            <th scope="col" class="cell-actions"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody v-if="loading">
-          <tr v-for="index in 6" :key="`skeleton-${index}`" aria-hidden="true">
-            <td v-for="column in 7" :key="column"><div class="skeleton skeleton--row" /></td>
-          </tr>
-        </tbody>
-        <tbody v-else>
-          <tr
-            v-for="(order, index) in rows"
-            :key="order.id"
-            :data-order-code="order.order_code"
-            :class="{ 'is-holding': holdingId === order.id }"
-            :style="{ '--i': Math.min(index, 6) }"
-            @pointerdown="onRowPointerDown($event, order)"
-            @pointermove="onRowPointerMove"
-            @pointerup="clearHold"
-            @pointercancel="clearHold"
-            @pointerleave="clearHold"
+  <DataTable
+    :columns="COLUMNS"
+    :rows="rows"
+    :loading="loading"
+    :sort="sort"
+    caption="Production orders, highest priority first"
+    @sort="emit('sort', $event)"
+  >
+    <tr
+      v-for="(order, index) in rows"
+      :key="order.id"
+      :data-order-code="order.order_code"
+      :class="{ 'is-holding': holdingId === order.id }"
+      :style="{ '--i': Math.min(index, 6) }"
+      @pointerdown="onRowPointerDown($event, order)"
+      @pointermove="onRowPointerMove"
+      @pointerup="clearHold"
+      @pointercancel="clearHold"
+      @pointerleave="clearHold"
+    >
+      <td class="cell-code" data-label="Order ID">{{ order.order_code }}</td>
+      <td class="table__product" data-label="Product">
+        <span class="clamp-2">{{ order.product_name }}</span>
+      </td>
+      <td class="cell-number" data-label="Quantity">{{ formatNumber(order.quantity) }}</td>
+      <td data-label="Status"><StatusBadge :status="order.status" /></td>
+      <td data-label="Priority">
+        <PriorityBadge :tier="order.priority_tier" :score="order.priority_score" />
+      </td>
+      <td class="cell-date" data-label="Due date">
+        <time :datetime="order.due_date">{{ formatDate(order.due_date) }}</time>
+        <span v-if="overdue(order)" class="badge badge--critical">Overdue</span>
+      </td>
+      <td class="cell-actions" data-label="Actions">
+        <div class="row-actions">
+          <button
+            v-for="action in actionsFor(order)"
+            :key="action.status"
+            type="button"
+            class="btn btn--secondary"
+            :disabled="busyId === order.id"
+            :aria-label="action.aria"
+            @click="emit('update-status', order, action.status)"
           >
-            <td class="cell-code" data-label="Order ID">{{ order.order_code }}</td>
-            <td class="table__product" data-label="Product">
-              <span class="clamp-2">{{ order.product_name }}</span>
-            </td>
-            <td class="cell-number" data-label="Quantity">{{ formatNumber(order.quantity) }}</td>
-            <td data-label="Status"><StatusBadge :status="order.status" /></td>
-            <td data-label="Priority">
-              <PriorityBadge :tier="order.priority_tier" :score="order.priority_score" />
-            </td>
-            <td class="cell-date" data-label="Due date">
-              <time :datetime="order.due_date">{{ formatDate(order.due_date) }}</time>
-              <span v-if="overdue(order)" class="badge badge--critical">Overdue</span>
-            </td>
-            <td class="cell-actions" data-label="Actions">
-              <div class="row-actions">
-                <button
-                  v-for="action in actionsFor(order)"
-                  :key="action.status"
-                  type="button"
-                  class="btn btn--secondary"
-                  :disabled="busyId === order.id"
-                  :aria-label="action.aria"
-                  @click="emit('update-status', order, action.status)"
-                >
-                  {{ action.label }}
-                </button>
-                <button
-                  v-if="canWrite"
-                  type="button"
-                  class="btn btn--ghost"
-                  :disabled="busyId === order.id"
-                  :aria-label="`Clone order ${order.order_code}`"
-                  @click="emit('clone', order)"
-                >
-                  <AppIcon name="copy" />
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <div v-else class="empty">
-      <p class="prose">
-        <strong>{{ emptyTitle }}</strong>
-      </p>
-      <p class="prose">{{ emptyMessage }}</p>
-    </div>
-    <slot name="footer" />
-  </div>
+            {{ action.label }}
+          </button>
+          <button
+            v-if="canWrite"
+            type="button"
+            class="btn btn--ghost"
+            :disabled="busyId === order.id"
+            :aria-label="`Clone order ${order.order_code}`"
+            @click="emit('clone', order)"
+          >
+            <AppIcon name="copy" />
+          </button>
+        </div>
+      </td>
+    </tr>
+
+    <template #empty>
+      <div class="empty">
+        <p class="prose"><strong>{{ emptyTitle }}</strong></p>
+        <p class="prose">{{ emptyMessage }}</p>
+      </div>
+    </template>
+    <template #footer><slot name="footer" /></template>
+  </DataTable>
 </template>

@@ -2,15 +2,31 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import AppIcon from '../components/AppIcon.vue';
 import BaseDialog from '../components/BaseDialog.vue';
+import DataTable from '../components/DataTable.vue';
 import { useAuthStore } from '../stores/auth.js';
 import { useDlqStore } from '../stores/dlq.js';
 import { useFeedback } from '../composables/useFeedback.js';
+import { useTableSort } from '../composables/useTableSort.js';
 import { confirmDestructive } from '../composables/useConfirm.js';
 import { formatDateTime, formatNumber } from '../format.js';
 
 const auth = useAuthStore();
 const store = useDlqStore();
 const feedback = useFeedback();
+
+const COLUMNS = [
+  { key: 'job_id', label: 'Job', field: 'job_id', class: 'cell-code' },
+  { key: 'job_type', label: 'Type', field: 'job_type' },
+  { key: 'attempts', label: 'Attempts', field: 'attempts', class: 'cell-number' },
+  { key: 'status', label: 'Status', field: 'status' },
+  { key: 'failed_at', label: 'Failed at', field: 'failed_at', class: 'cell-date' },
+  { key: 'actions', label: 'Actions', class: 'cell-actions' },
+];
+
+const { sort: tableSort, toggle: toggleSort } = useTableSort({
+  fields: ['job_id', 'job_type', 'attempts', 'status', 'failed_at'],
+  onChange: (value) => store.fetchJobs({ sort: value, page: 1 }),
+});
 
 const statusFilter = ref('');
 const inspecting = ref(null);
@@ -19,7 +35,7 @@ const dialogOpen = ref(false);
 const pendingOnPage = computed(() => store.rows.filter((job) => job.status === 'pending').length);
 
 function load() {
-  if (auth.isAdmin) store.fetchJobs();
+  if (auth.isAdmin) store.fetchJobs({ sort: tableSort.value, page: 1 });
 }
 
 onMounted(load);
@@ -119,126 +135,111 @@ async function purge(job) {
 
       <p v-if="store.error" class="form__error" role="alert">{{ store.error }}</p>
 
-      <div class="table-card">
-        <div v-if="store.loading || store.rows.length" class="table-scroll">
-          <table class="table" :aria-busy="store.loading">
-            <caption class="visually-hidden">
-              Failed jobs in the dead letter queue
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Job</th>
-                <th scope="col">Type</th>
-                <th scope="col" class="cell-number">Attempts</th>
-                <th scope="col">Status</th>
-                <th scope="col">Failed at</th>
-                <th scope="col" class="cell-actions">
-                  <span class="visually-hidden">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody v-if="store.loading">
-              <tr v-for="index in 5" :key="`skeleton-${index}`" aria-hidden="true">
-                <td v-for="column in 6" :key="column"><div class="skeleton skeleton--row" /></td>
-              </tr>
-            </tbody>
-            <tbody v-else>
-              <tr
-                v-for="(job, index) in store.rows"
-                :key="job.id"
-                :style="{ '--i': Math.min(index, 6) }"
+      <DataTable
+        :columns="COLUMNS"
+        :rows="store.rows"
+        :loading="store.loading"
+        :sort="tableSort"
+        caption="Failed jobs in the dead letter queue"
+        @sort="toggleSort"
+      >
+        <tr
+          v-for="(job, index) in store.rows"
+          :key="job.id"
+          :style="{ '--i': Math.min(index, 6) }"
+        >
+          <td class="cell-code" data-label="Job">
+            <span class="mid" :title="job.job_id">
+              <span class="mid__head">{{ splitId(job.job_id).head }}</span>
+              <span class="mid__tail">{{ splitId(job.job_id).tail }}</span>
+            </span>
+          </td>
+          <td class="mono" data-label="Type">{{ job.job_type }}</td>
+          <td class="cell-number" data-label="Attempts">{{ job.attempts }}</td>
+          <td data-label="Status">
+            <span
+              class="badge"
+              :class="job.status === 'pending' ? 'badge--critical' : 'badge--completed'"
+            >
+              {{ job.status === 'pending' ? 'Pending' : 'Retried' }}
+            </span>
+          </td>
+          <td class="cell-date" data-label="Failed at">
+            {{ formatDateTime(job.failed_at) }}
+          </td>
+          <td class="cell-actions" data-label="Actions">
+            <div class="row-actions">
+              <button
+                type="button"
+                class="btn btn--secondary"
+                :aria-label="`Inspect job ${job.job_id}`"
+                @click="inspect(job)"
               >
-                <td class="cell-code" data-label="Job">
-                  <span class="mid" :title="job.job_id">
-                    <span class="mid__head">{{ splitId(job.job_id).head }}</span>
-                    <span class="mid__tail">{{ splitId(job.job_id).tail }}</span>
-                  </span>
-                </td>
-                <td class="mono" data-label="Type">{{ job.job_type }}</td>
-                <td class="cell-number" data-label="Attempts">{{ job.attempts }}</td>
-                <td data-label="Status">
-                  <span
-                    class="badge"
-                    :class="job.status === 'pending' ? 'badge--critical' : 'badge--completed'"
-                  >
-                    {{ job.status === 'pending' ? 'Pending' : 'Retried' }}
-                  </span>
-                </td>
-                <td class="cell-date" data-label="Failed at">
-                  {{ formatDateTime(job.failed_at) }}
-                </td>
-                <td class="cell-actions" data-label="Actions">
-                  <div class="row-actions">
-                    <button
-                      type="button"
-                      class="btn btn--secondary"
-                      :aria-label="`Inspect job ${job.job_id}`"
-                      @click="inspect(job)"
-                    >
-                      Inspect
-                    </button>
-                    <button
-                      v-if="job.status === 'pending'"
-                      type="button"
-                      class="btn btn--secondary"
-                      :disabled="store.busyId === job.id"
-                      :aria-label="`Retry job ${job.job_id}`"
-                      @click="retry(job)"
-                    >
-                      Retry
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--ghost"
-                      :disabled="store.busyId === job.id"
-                      :aria-label="`Purge job ${job.job_id}`"
-                      @click="purge(job)"
-                    >
-                      <AppIcon name="trash" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                Inspect
+              </button>
+              <button
+                v-if="job.status === 'pending'"
+                type="button"
+                class="btn btn--secondary"
+                :disabled="store.busyId === job.id"
+                :aria-label="`Retry job ${job.job_id}`"
+                @click="retry(job)"
+              >
+                Retry
+              </button>
+              <button
+                type="button"
+                class="btn btn--ghost"
+                :disabled="store.busyId === job.id"
+                :aria-label="`Purge job ${job.job_id}`"
+                @click="purge(job)"
+              >
+                <AppIcon name="trash" />
+              </button>
+            </div>
+          </td>
+        </tr>
 
-        <div v-else class="empty">
-          <p class="prose"><strong>Nothing in the dead letter queue.</strong></p>
-          <p class="prose">
-            Jobs that exhaust their retries land here. Nothing to retry right now.
-          </p>
-        </div>
-
-        <div v-if="store.meta.total" class="pagination">
-          <p class="muted">
-            Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}
-          </p>
-          <div class="row">
-            <button
-              type="button"
-              class="btn btn--secondary"
-              aria-label="Previous page"
-              :disabled="store.meta.page <= 1 || store.loading"
-              @click="store.fetchJobs({ page: store.meta.page - 1 })"
-            >
-              <AppIcon name="chevron-left" />
-            </button>
-            <span class="muted"
-              >Page {{ store.meta.page }} of {{ Math.max(1, store.meta.totalPages) }}</span
-            >
-            <button
-              type="button"
-              class="btn btn--secondary"
-              aria-label="Next page"
-              :disabled="store.meta.page >= store.meta.totalPages || store.loading"
-              @click="store.fetchJobs({ page: store.meta.page + 1 })"
-            >
-              <AppIcon name="chevron-right" />
-            </button>
+        <template #empty>
+          <div class="empty">
+            <p class="prose"><strong>Nothing in the dead letter queue.</strong></p>
+            <p class="prose">
+              Jobs that exhaust their retries land here. Nothing to retry right now.
+            </p>
           </div>
-        </div>
-      </div>
+        </template>
+
+        <template #footer>
+          <div v-if="store.meta.total" class="pagination">
+            <p class="muted">
+              Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}
+            </p>
+            <div class="row">
+              <button
+                type="button"
+                class="btn btn--secondary"
+                aria-label="Previous page"
+                :disabled="store.meta.page <= 1 || store.loading"
+                @click="store.fetchJobs({ page: store.meta.page - 1 })"
+              >
+                <AppIcon name="chevron-left" />
+              </button>
+              <span class="muted"
+                >Page {{ store.meta.page }} of {{ Math.max(1, store.meta.totalPages) }}</span
+              >
+              <button
+                type="button"
+                class="btn btn--secondary"
+                aria-label="Next page"
+                :disabled="store.meta.page >= store.meta.totalPages || store.loading"
+                @click="store.fetchJobs({ page: store.meta.page + 1 })"
+              >
+                <AppIcon name="chevron-right" />
+              </button>
+            </div>
+          </div>
+        </template>
+      </DataTable>
     </template>
 
     <div v-else class="empty">

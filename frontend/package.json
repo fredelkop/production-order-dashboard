@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "node scripts/check-reflow.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
     "lint": "eslint src tests"
   },

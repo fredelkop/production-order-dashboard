@@ -48,6 +48,19 @@ const RESOURCES = {
     },
     defaultOrder: 'created_at DESC, id DESC',
   },
+  users: {
+    columns: {
+      name: 'name',
+      email: 'email',
+      role: 'role',
+      requested_role: 'requested_role',
+      status: 'status',
+      last_login_at: 'last_login_at',
+      created_at: 'created_at',
+      updated_at: 'updated_at',
+    },
+    defaultOrder: 'created_at DESC, id ASC',
+  },
 };
 
 export function sortValues(resource) {

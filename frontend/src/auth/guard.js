@@ -4,7 +4,7 @@ import { useAuthStore } from '../stores/auth.js';
  * - Signed-out users only ever see the auth pages.
  * - Signed-in users never see an auth page again.
  * - A pending or rejected account is parked on its status page.
- * - `meta.admin` routes are Admin only (the Users page joins them in 8D).
+ * - `meta.admin` routes are Admin only (the Users page is one of them).
  */
 export function authGuard(to) {
   const auth = useAuthStore();
