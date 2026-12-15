@@ -48,18 +48,20 @@ export function morphFrom(trigger, panel) {
   return animation;
 }
 
-/** The 150ms fade and scale the spec asks for on every way out. */
+/**
+ * The 150ms fade and scale the spec asks for on every way out. Returns the animation, not the
+ * promise: its `fill: forwards` survives the close and would hide the next opening until the
+ * caller cancels it.
+ */
 export function morphOut(panel) {
-  if (!panel) return Promise.resolve();
-  return panel
-    .animate(
-      [
-        { opacity: 1, transform: 'scale(1)' },
-        { opacity: 0, transform: 'scale(0.96)' },
-      ],
-      { duration: prefersReducedMotion() ? 1 : 150, easing: EASE, fill: 'forwards' },
-    )
-    .finished.catch(() => {});
+  if (!panel) return null;
+  return panel.animate(
+    [
+      { opacity: 1, transform: 'scale(1)' },
+      { opacity: 0, transform: 'scale(0.96)' },
+    ],
+    { duration: prefersReducedMotion() ? 1 : 150, easing: EASE, fill: 'forwards' },
+  );
 }
 
 /** Holds the element that opened a dialog so it can morph out of it and take focus back. */

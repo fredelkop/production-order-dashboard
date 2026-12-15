@@ -81,7 +81,7 @@ applies the retention rules.
 ### Verify
 
 ```bash
-npm test              # 156 backend tests, then 54 frontend tests
+npm test              # 156 backend tests, then 56 frontend tests
 npm run build         # production SPA in frontend/dist
 npm run lint          # ESLint over the repo
 npm run format:check  # Prettier
@@ -216,7 +216,7 @@ On PowerShell, use `$env:AUTH_ENABLED='false'; npm run dev -w backend`.
   every request. Errors use one envelope and the right HTTP status code, with a correlation id.
 - SQLite with WAL, an idempotent seed of 14 realistic orders, and the schema exported to
   [`docs/schema.sql`](docs/schema.sql).
-- 156 backend tests and 54 frontend tests. Strategy and gaps are in
+- 156 backend tests and 56 frontend tests. Strategy and gaps are in
   [Testing strategy](#8-testing-strategy).
 
 ### P1: accounts, security, priority and editing
@@ -525,7 +525,7 @@ browser pass for what only a browser can prove.
 | `backend/tests/orderDeleteAndSort.test.js` | Soft delete and restore, audit row, 404 on repeat, 409 on a stale version, sort order and rejected sort input | `npm test -w backend` |
 | `backend/tests/seedAndCleanup.test.js` | Seed counts and coverage, idempotency, `db:reset` leaving no duplicates, retention boundaries | `npm test -w backend` |
 | `backend/tests/adminUsers.test.js` | Admin-only CRUD, search, filter, sort, invite mail, duplicate email, approve, reject, suspend, stale version, self and last-Admin guards, delete audit | `npm test -w backend` |
-| `frontend/tests/*.spec.js` (10 files, 54 tests) | Order table and form, `DataTable` sort and URL state, `PasswordField`, validation timing, `MorphButton`, `RollingNumber`, the stagger, the idle timer and the router guard | `npm test -w frontend` |
+| `frontend/tests/*.spec.js` (11 files, 56 tests) | Order table and form, `DataTable` sort and URL state, `BaseDialog` reopen, `PasswordField`, validation timing, `MorphButton`, `RollingNumber`, the stagger, the idle timer and the router guard | `npm test -w frontend` |
 | `frontend/scripts/e2e.mjs` | Register, pending, admin approval, sign in, the curl pair, delete with Undo from the visible button, the idle timeout on a fake clock, 44px targets, axe on six pages in both themes, clean console | `npm run test:e2e` |
 | `frontend/scripts/check-reflow.mjs` | The 320px sweep across every route and overlay in both themes | part of `npm run test:e2e` |
 | `frontend/scripts/verify-ui.mjs` | Real browser: console errors, create and status flows, theme, keyboard, axe, 375px and 1280px widths, CLS | `npm run verify:ui -w frontend` |
@@ -647,8 +647,9 @@ calls.
 
 Tool: OpenCode Desktop. Model: DeepSeek V4.1 Flash through TokenRouter. Each phase ran in its own
 session with `AGENTS.md`, the overview and one phase spec loaded, and ended with lint, tests, a build
-and a commit. Phase 8 ran as eight sub-sessions, each with its own commit. Phase 9 was one cleanup
-session that removed the row swipe gesture on the user's instruction. The phase log for each
+and a commit. Phase 8 ran as eight sub-sessions, each with its own commit. Phase 9 was two sessions:
+a cleanup that removed the row swipe gesture on the user's instruction, then a dialog bug fix. The
+phase log for each
 session (prompt, relevant output, evidence and the human confirmation) is in
 [`docs/ai-log/`](docs/ai-log/). The prompts below are verbatim. Where a phase name was left as a
 placeholder, `docs/PROGRESS.md` named the next phase and that phase spec was used.
@@ -822,7 +823,7 @@ written in the repository instead of pulled in.
 | 8H | The final audit: every R1 to R25 row walked against the source, the suites, lint, build and format re-run, a live login to create, patch, delete and restore, and four stale claims fixed (the `.agents` folder, a dead `.switch` rule, an em dash in the mail signature and duplicated known issues) | [`phase-8H.md`](docs/ai-log/phase-8H.md) |
 
 At the end of phase 8 the repository ran 156 backend tests and 58 frontend tests, the 28-check
-e2e sweep and the 68-case 320px sweep, and built 147 modules. Phase 9 leaves 156 backend and 54
+e2e sweep and the 68-case 320px sweep, and built 147 modules. Phase 9 leaves 156 backend and 56
 frontend tests and a 145-module build. Where the phase spec named an owner
 step (Google, reCAPTCHA keys, SMTP), the code reads it from env and this README documents it instead
 of claiming it works.
@@ -845,3 +846,23 @@ The unused `.switch`, `.swipe-panel` and `data-swipe-body` CSS went with them, `
 the reduced-motion check as a local helper, and the four spring tests went with the spring: 10 files,
 54 tests, 145 modules. The trade-off against R19 is recorded in `docs/PROGRESS.md` and the
 traceability table. Transcript: [`docs/ai-log/phase-9.md`](docs/ai-log/phase-9.md).
+
+### Phase 9b: the dialog that would not reopen
+
+Exact prompt:
+
+```text
+Switch to ponytail Read AGENTS.md, docs/spec/00-overview.md, docs/spec/<phase file> and docs/PROGRESS.md.
+Load only the skills listed for this phase in AGENTS.md. In current Phase 9, there is a bug which the edit modal inside the item management page disappear after the second time clicking the edit button. You are acting as a Principal Full-Stack Architect, Senior Full Stack Developer at SuDu AI, and Staff UI/UX Engineer with 40 years of enterprise software engineering experience building mission-critical manufacturing, ERP, MES, and financial platforms at Fortune 500 technology leaders. With 10-year longevity standard, please apply the best fixed for this bug. You may use the Brave browser.
+Verify package versions with npm view. Use targeted edits and tail test output.
+Finish by updating PROGRESS.md and the traceability file, saving this prompt to docs/ai-log/phase-N.md, and committing. Then stop. Ask only for essential missing information before coding. mode. With no level, keep the current level, or switch on at the default level if ponytail was off. Lazy senior dev mode, before any code: does it need to exist at all (YAGNI)? Does the standard library do it? A native platform feature? Can it be one line? Build the minimum that works. No unrequested abstractions, no avoidable dependencies, no boilerplate. Mark deliberate simplifications that cut a real corner with a known ceiling using a shortcut: comment that names the ceiling and upgrade path.
+```
+
+Relevant output: a root cause and a fix in the shared dialog rather than in the item page. `morphOut`
+built the 150 ms exit with `fill: 'forwards'` and never cancelled it, so the closed `<dialog>` kept
+opacity 0 and scale 0.96 and the next `showModal()` inherited it: the second Edit click opened an
+invisible modal that still trapped focus. `morphOut` now returns the Animation and `BaseDialog`
+cancels it after closing and before a reopen, which also covers a reopen mid-exit. Reproduced and
+re-verified in Brave; `frontend/tests/baseDialog.spec.js` pins it with two tests that fail against
+the old component. Backend 156 and frontend 11 files / 56 tests, 145 modules. Transcript:
+[`docs/ai-log/phase-9.md`](docs/ai-log/phase-9.md).

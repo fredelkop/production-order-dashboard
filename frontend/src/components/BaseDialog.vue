@@ -15,6 +15,7 @@ const emit = defineEmits(['close']);
 const titleId = useId();
 const dialogRef = ref(null);
 let token = 0;
+let exit = null;
 
 defineExpose({ el: dialogRef });
 
@@ -27,6 +28,9 @@ watch(
     const current = ++token;
 
     if (open) {
+      // The exit animation fills forwards, so a leftover one would reopen the dialog invisible.
+      exit?.cancel();
+      exit = null;
       if (dialog.open) return;
       dialog.showModal();
       morphFrom(props.trigger, dialog);
@@ -36,10 +40,14 @@ watch(
     }
 
     if (!dialog.open) return;
-    await morphOut(dialog);
+    const animation = morphOut(dialog);
+    exit = animation;
+    await animation?.finished.catch(() => {});
     // A fast reopen mid-exit must not be closed by the animation that started before it.
     if (current !== token || props.open) return;
     dialog.close();
+    animation?.cancel();
+    exit = null;
     props.trigger?.focus?.();
   },
   { flush: 'post' },
