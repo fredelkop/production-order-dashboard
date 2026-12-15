@@ -59,7 +59,9 @@ async function submit() {
   const fields = [validateName(), validateEmail(), validatePassword()];
   if (fields.includes(false) || roleError.value) {
     await nextTick();
-    (document.querySelector('[aria-invalid="true"]') ?? document.querySelector('.role-card input'))?.focus();
+    (
+      document.querySelector('[aria-invalid="true"]') ?? document.querySelector('.role-card input')
+    )?.focus();
     return false;
   }
 
@@ -178,7 +180,11 @@ async function completeGoogle() {
         <p v-if="roleError" class="field__error">{{ roleError }}</p>
 
         <p v-if="formError" class="form__error" role="alert">{{ formError }}</p>
-        <p v-if="countdown.active.value" class="auth-notice auth-notice--warning" aria-live="polite">
+        <p
+          v-if="countdown.active.value"
+          class="auth-notice auth-notice--warning"
+          aria-live="polite"
+        >
           Too many attempts. Try again in {{ countdown.label.value }}.
         </p>
 
@@ -199,15 +205,18 @@ async function completeGoogle() {
       <RoleChoice v-model="googleRole" />
       <p v-if="googleError" class="form__error" role="alert">{{ googleError }}</p>
       <div class="auth-card__row auth-card__row--end">
-        <button type="button" class="btn btn--primary" :disabled="auth.busy" @click="completeGoogle">
+        <button
+          type="button"
+          class="btn btn--primary"
+          :disabled="auth.busy"
+          @click="completeGoogle"
+        >
           Continue
         </button>
         <button type="button" class="btn btn--ghost" @click="googleTicket = ''">Cancel</button>
       </div>
     </div>
 
-    <p class="auth-card__alt">
-      Already approved? <RouterLink to="/login">Sign in</RouterLink>
-    </p>
+    <p class="auth-card__alt">Already approved? <RouterLink to="/login">Sign in</RouterLink></p>
   </AuthLayout>
 </template>

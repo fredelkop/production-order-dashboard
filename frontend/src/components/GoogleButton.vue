@@ -13,7 +13,11 @@ const failed = ref(false);
 onMounted(async () => {
   if (!googleConfigured) return;
   try {
-    await renderGoogleButton(host.value, (credential, nonce) => emit('credential', { credential, nonce }), props.theme);
+    await renderGoogleButton(
+      host.value,
+      (credential, nonce) => emit('credential', { credential, nonce }),
+      props.theme,
+    );
   } catch {
     failed.value = true;
   }

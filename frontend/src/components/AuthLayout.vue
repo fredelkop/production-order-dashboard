@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
+import { recaptchaConfigured } from '../auth/providers.js';
 import { useUiStore } from '../stores/ui.js';
 
 // The gradient drifts only while the tab is visible, and stops entirely under reduced motion.
@@ -43,7 +44,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibil
       </div>
     </main>
 
-    <footer class="auth-foot">
+    <footer v-if="recaptchaConfigured" class="auth-foot">
       <p>
         This site is protected by reCAPTCHA. Google's
         <a href="https://policies.google.com/privacy" rel="noreferrer noopener" target="_blank"

@@ -8,6 +8,9 @@ const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY ?? '';
 
 export const googleConfigured = Boolean(GOOGLE_CLIENT_ID);
 
+// The footer notice may only claim reCAPTCHA protection when the widget will actually load.
+export const recaptchaConfigured = Boolean(RECAPTCHA_SITE_KEY);
+
 const loads = new Map();
 
 function loadScript(src) {

@@ -32,7 +32,8 @@ const copy = computed(() => {
   if (props.status === 'expired') {
     return {
       title: 'Sign in again to check',
-      intro: 'This status link has expired. Signing in again shows the current state of the account.',
+      intro:
+        'This status link has expired. Signing in again shows the current state of the account.',
     };
   }
   return {
@@ -87,12 +88,7 @@ const copy = computed(() => {
     </ol>
 
     <div class="auth-card__row auth-card__row--end">
-      <button
-        v-if="approved"
-        type="button"
-        class="btn btn--primary"
-        @click="emit('signin')"
-      >
+      <button v-if="approved" type="button" class="btn btn--primary" @click="emit('signin')">
         Sign in
       </button>
       <button
@@ -104,20 +100,14 @@ const copy = computed(() => {
       >
         {{ checking ? 'Checking…' : 'Check now' }}
       </button>
-      <button
-        v-else
-        type="button"
-        class="btn btn--primary"
-        @click="emit('signin')"
-      >
+      <button v-else type="button" class="btn btn--primary" @click="emit('signin')">
         Back to sign in
       </button>
     </div>
 
     <p class="auth-card__aside">
       Your email cannot be changed on this page. If it is wrong, contact the administrator at
-      <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a
-      >.
+      <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a>.
     </p>
   </div>
 </template>

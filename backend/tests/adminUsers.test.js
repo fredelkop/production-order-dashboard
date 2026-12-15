@@ -56,7 +56,10 @@ describe('users admin authorisation', () => {
       .set(bearer(managerToken))
       .send({ name: 'Nope' })
       .expect(403);
-    await request(app).delete('/api/admin/users/usr-operator').set(bearer(managerToken)).expect(403);
+    await request(app)
+      .delete('/api/admin/users/usr-operator')
+      .set(bearer(managerToken))
+      .expect(403);
   });
 
   it('rejects a request without a token', async () => {
@@ -127,7 +130,10 @@ describe('users admin list', () => {
       .set(bearer(adminToken))
       .expect(200);
     expect(response.body.data.role).toBe('Production Manager');
-    expect(response.body.data.audit[0]).toMatchObject({ action: 'role_changed', target_id: user.id });
+    expect(response.body.data.audit[0]).toMatchObject({
+      action: 'role_changed',
+      target_id: user.id,
+    });
   });
 });
 
@@ -140,7 +146,11 @@ describe('users admin create and lifecycle', () => {
       .send({ name: 'Farah Nadia', email, role: 'Production Manager' })
       .expect(201);
 
-    expect(response.body.data).toMatchObject({ email, role: 'Production Manager', status: 'approved' });
+    expect(response.body.data).toMatchObject({
+      email,
+      role: 'Production Manager',
+      status: 'approved',
+    });
     expect(response.body.data.approved_by).toBe(TEST_ACCOUNTS.admin.id);
     expect(userRepository.findByEmail(email).password_hash).toBeNull();
     expect(mailFiles().length).toBe(1);
@@ -256,13 +266,13 @@ describe('users admin create and lifecycle', () => {
     const user = makeUser();
     await tokenLogin(user.email, PASSWORD);
 
-    await request(app)
-      .delete(`/api/admin/users/${user.id}`)
-      .set(bearer(adminToken))
-      .expect(200);
+    await request(app).delete(`/api/admin/users/${user.id}`).set(bearer(adminToken)).expect(200);
 
     expect(userRepository.findById(user.id)).toBeUndefined();
-    expect(getDb().prepare('SELECT COUNT(*) AS total FROM sessions WHERE user_id = ?').get(user.id).total).toBe(0);
+    expect(
+      getDb().prepare('SELECT COUNT(*) AS total FROM sessions WHERE user_id = ?').get(user.id)
+        .total,
+    ).toBe(0);
     const audit = getDb()
       .prepare('SELECT action FROM user_audit WHERE target_id = ? ORDER BY id DESC')
       .get(user.id);

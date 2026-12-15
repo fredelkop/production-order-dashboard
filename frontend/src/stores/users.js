@@ -81,7 +81,8 @@ export const useUserStore = defineStore('users', () => {
     return data;
   }
 
-  async function sendReset(id) {    busyId.value = id;
+  async function sendReset(id) {
+    busyId.value = id;
     try {
       return await api.users.sendReset(id);
     } finally {

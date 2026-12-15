@@ -12,7 +12,7 @@ const browserPath = [
   `${process.env['PROGRAMFILES(X86)']}\\Microsoft\\Edge\\Application\\msedge.exe`,
 ].find((candidate) => candidate && existsSync(candidate));
 
-if (!browserPath) throw new Error('No Chromium-family browser found. Set BROWSER_PATH.');
+// No local Brave or Edge (CI) means the Playwright-downloaded Chromium.
 
 const BASE = process.env.APP_URL ?? 'http://localhost:4173';
 const EMAIL = process.env.VERIFY_EMAIL ?? 'admin@sudo.ai';
@@ -57,7 +57,11 @@ const OVERLAYS = [
     name: 'reject user',
     route: '/admin/users',
     open: (page) =>
-      page.locator('.row-actions').getByRole('button', { name: /^Reject [A-Z]/ }).first().click(),
+      page
+        .locator('.row-actions')
+        .getByRole('button', { name: /^Reject [A-Z]/ })
+        .first()
+        .click(),
   },
   {
     name: 'notifications',
@@ -72,7 +76,11 @@ const OVERLAYS = [
   {
     name: 'dead letter detail',
     route: '/dlq',
-    open: (page) => page.getByRole('button', { name: /^Inspect job/ }).first().click(),
+    open: (page) =>
+      page
+        .getByRole('button', { name: /^Inspect job/ })
+        .first()
+        .click(),
   },
 ];
 
@@ -89,12 +97,13 @@ function measure(page) {
       if (!rect.width || !rect.height) continue;
       if (rect.right <= width + 1 && rect.left >= -1) continue;
       let contained = false;
-      for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+      for (
+        let node = element.parentElement;
+        node && node !== document.body;
+        node = node.parentElement
+      ) {
         const { overflowX } = getComputedStyle(node);
-        if (
-          overflowX !== 'visible' &&
-          node.getBoundingClientRect().right <= width + 1
-        ) {
+        if (overflowX !== 'visible' && node.getBoundingClientRect().right <= width + 1) {
           contained = true;
           break;
         }
@@ -168,7 +177,9 @@ async function theme(page, value) {
   await settle(page);
 }
 
-const browser = await chromium.launch({ executablePath: browserPath, headless: true });
+const browser = await chromium.launch(
+  browserPath ? { executablePath: browserPath, headless: true } : { headless: true },
+);
 const context = await browser.newContext({ viewport: { width: 320, height: 568 } });
 const page = await context.newPage();
 await signIn(page);
@@ -193,7 +204,10 @@ for (const scheme of ['light', 'dark']) {
     await page.setViewportSize({ width, height });
     for (const overlay of OVERLAYS) {
       if (!(await open(page, overlay.route))) {
-        failures.push({ label: `${scheme} ${width}x${height} overlay ${overlay.name}`, url: 'signed out' });
+        failures.push({
+          label: `${scheme} ${width}x${height} overlay ${overlay.name}`,
+          url: 'signed out',
+        });
         continue;
       }
       try {
@@ -207,7 +221,9 @@ for (const scheme of ['light', 'dark']) {
       }
       await audit(page, `${scheme} ${width}x${height} overlay ${overlay.name}`);
       await page.keyboard.press('Escape');
-      await page.waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 }).catch(() => {});
+      await page
+        .waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 })
+        .catch(() => {});
     }
   }
 }

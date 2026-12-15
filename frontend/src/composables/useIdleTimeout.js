@@ -74,9 +74,7 @@ export function useIdleTimeout({
     if (started) return;
     started = true;
     last = Date.now();
-    ACTIVITY_EVENTS.forEach((name) =>
-      window.addEventListener(name, onActivity, { passive: true }),
-    );
+    ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
     window.addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisibility);
     try {

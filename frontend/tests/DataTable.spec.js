@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { defineComponent } from 'vue';
+import { defineComponent, h } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import DataTable from '../src/components/DataTable.vue';
 import { useTableSort } from '../src/composables/useTableSort.js';
@@ -33,6 +33,27 @@ describe('DataTable', () => {
     await wrapper.findAll('th')[0].get('button').trigger('click');
     expect(wrapper.emitted('sort')[0]).toEqual(['code']);
     expect(wrapper.find('.table-sort-mobile select').exists()).toBe(true);
+  });
+
+  it('keeps the order the server sent instead of sorting the rows locally', () => {
+    const host = {
+      props: { rows: { type: Array, required: true } },
+      render() {
+        return h(
+          DataTable,
+          { columns: COLUMNS, rows: this.rows, sort: 'code:asc', caption: 'Test table' },
+          {
+            default: () =>
+              this.rows.map((row) => h('tr', { key: row.code, class: 'row' }, row.code)),
+          },
+        );
+      },
+    };
+    const wrapper = mount(host, {
+      props: { rows: [{ code: 'C' }, { code: 'A' }, { code: 'B' }] },
+    });
+
+    expect(wrapper.findAll('.row').map((row) => row.text())).toEqual(['C', 'A', 'B']);
   });
 
   it('shows skeletons while loading and the empty slot otherwise', () => {

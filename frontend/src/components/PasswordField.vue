@@ -29,7 +29,11 @@ const characters = computed(() => [...props.modelValue]);
 const overlay = computed(() => characters.value.length <= 40 && !reduceMotion?.matches);
 
 const describedBy = computed(() =>
-  [props.hint && `${props.id}-hint`, props.notice && `${props.id}-notice`, props.error && `${props.id}-error`]
+  [
+    props.hint && `${props.id}-hint`,
+    props.notice && `${props.id}-notice`,
+    props.error && `${props.id}-error`,
+  ]
     .filter(Boolean)
     .join(' '),
 );

@@ -19,3 +19,28 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright@1.66.0 install --with-deps chromium
+      - run: npm run build
+      - name: Start the API and the preview build
+        run: |
+          npm run start -w backend > api.log 2>&1 &
+          npm run preview -w frontend > web.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -sf http://localhost:3001/api/health > /dev/null &&
+               curl -sf http://localhost:4173 > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "The API or the preview server did not start"
+          cat api.log web.log
+          exit 1
+      - run: npm run test:e2e

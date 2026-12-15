@@ -151,13 +151,15 @@ async function bulkApprove() {
     return;
   }
   const results = await Promise.allSettled(
-    users.map((user) =>
-      store.updateUser(user.id, { status: 'approved', version: user.version }),
-    ),
+    users.map((user) => store.updateUser(user.id, { status: 'approved', version: user.version })),
   );
   const failed = results.filter((result) => result.status === 'rejected').length;
   selected.value = [];
-  if (failed) feedback.error({ message: `${failed} of ${users.length} could not be approved` }, 'Bulk approve partly failed');
+  if (failed)
+    feedback.error(
+      { message: `${failed} of ${users.length} could not be approved` },
+      'Bulk approve partly failed',
+    );
   else feedback.success(`${users.length} accounts approved`);
   return !failed;
 }
@@ -178,13 +180,21 @@ async function submitReject() {
   const targets = store.rows.filter((user) => rejectIds.value.includes(user.id));
   const results = await Promise.allSettled(
     targets.map((user) =>
-      store.updateUser(user.id, { status: 'rejected', statusReason: reason, version: user.version }),
+      store.updateUser(user.id, {
+        status: 'rejected',
+        statusReason: reason,
+        version: user.version,
+      }),
     ),
   );
   const failed = results.filter((result) => result.status === 'rejected').length;
   rejectOpen.value = false;
   selected.value = [];
-  if (failed) feedback.error({ message: `${failed} of ${targets.length} could not be rejected` }, 'Bulk reject partly failed');
+  if (failed)
+    feedback.error(
+      { message: `${failed} of ${targets.length} could not be rejected` },
+      'Bulk reject partly failed',
+    );
   else feedback.success(`${targets.length} account${targets.length === 1 ? '' : 's'} rejected`);
   return !failed;
 }
@@ -349,7 +359,11 @@ async function sendReset(user) {
       @sort="toggleSort"
     >
       <tr v-for="(user, index) in store.rows" :key="user.id" :style="stagger(index)">
-        <td class="cell-select" :class="{ 'cell-select--empty': user.status !== 'pending' }" data-label="Select">
+        <td
+          class="cell-select"
+          :class="{ 'cell-select--empty': user.status !== 'pending' }"
+          data-label="Select"
+        >
           <input
             v-if="user.status === 'pending'"
             type="checkbox"
@@ -362,13 +376,15 @@ async function sendReset(user) {
           <button type="button" class="link-btn" @click="openDetail(user)">{{ user.name }}</button>
         </td>
         <td class="cell-email" data-label="Email">{{ user.email }}</td>
-        <td data-label="Role"><span class="badge badge--role">{{ user.role }}</span></td>
+        <td data-label="Role">
+          <span class="badge badge--role">{{ user.role }}</span>
+        </td>
         <td data-label="Status">
           <span class="badge" :class="STATUS_BADGE[user.status]">
             {{ STATUS_LABEL[user.status] }}
           </span>
         </td>
-        <td class="cell-secondary" data-label="Requested">{{ user.requested_role ?? '—' }}</td>
+        <td class="cell-secondary" data-label="Requested">{{ user.requested_role ?? '' }}</td>
         <td class="cell-secondary cell-date" data-label="Last login">
           {{ user.last_login_at ? formatDateTime(user.last_login_at) : 'Never' }}
         </td>
@@ -439,7 +455,9 @@ async function sendReset(user) {
           <p class="muted">
             Showing {{ store.rows.length }} of
             <RollingNumber :value="store.meta.total" description="accounts in total" />
-            <template v-if="pendingSelected.length"> · {{ pendingSelected.length }} selected</template>
+            <template v-if="pendingSelected.length">
+              · {{ pendingSelected.length }} selected</template
+            >
           </p>
           <div class="row">
             <button

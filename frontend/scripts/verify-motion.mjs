@@ -57,7 +57,11 @@ const animations = (page, selector) =>
     nodes.map((node) => node.textContent.trim()),
   );
   check('R23 KPI cards use RollingNumber', kpis === 4, `${kpis} rolling values`);
-  check('R23 full value is available to screen readers', accessible[0]?.includes('Total orders'), accessible[0]);
+  check(
+    'R23 full value is available to screen readers',
+    accessible[0]?.includes('Total orders'),
+    accessible[0],
+  );
   const digits = await page.$$eval('.kpi-card .roll__column', (nodes) => nodes.length);
   check('R23 digits are individual columns', digits > 0, `${digits} columns`);
 
@@ -66,9 +70,14 @@ const animations = (page, selector) =>
   await trigger.click();
   await page.waitForSelector('dialog[open]');
   const morph = await animations(page, 'dialog[open]');
-  check('R18 dialog morphs out of its trigger', morph.some((item) => item.property === 'transform'),
-    JSON.stringify(morph));
-  const focusedInside = await page.evaluate(() => Boolean(document.querySelector('dialog[open]')?.contains(document.activeElement)));
+  check(
+    'R18 dialog morphs out of its trigger',
+    morph.some((item) => item.property === 'transform'),
+    JSON.stringify(morph),
+  );
+  const focusedInside = await page.evaluate(() =>
+    Boolean(document.querySelector('dialog[open]')?.contains(document.activeElement)),
+  );
   check('R18 focus moves into the dialog', focusedInside);
 
   const openedAt = Date.now();
@@ -76,15 +85,21 @@ const animations = (page, selector) =>
   await page.waitForSelector('dialog[open]', { state: 'detached', timeout: 3000 });
   const exit = Date.now() - openedAt;
   check('R24 exit runs about 150ms', exit >= 120 && exit < 1200, `${exit}ms`);
-  const focusBack = await page.evaluate((label) =>
-    document.activeElement?.textContent?.includes(label) ?? false, 'New order');
+  const focusBack = await page.evaluate(
+    (label) => document.activeElement?.textContent?.includes(label) ?? false,
+    'New order',
+  );
   check('R18 focus returns to the trigger', focusBack);
 
   // R21 — 40ms stagger, capped at 12.
   const delays = await page.$$eval('.table tbody tr', (rows) =>
     rows.map((row) => getComputedStyle(row).animationDelay),
   );
-  check('R21 rows stagger 40ms apart', delays[0] === '0s' && delays[1] === '0.04s', delays.slice(0, 3).join(' '));
+  check(
+    'R21 rows stagger 40ms apart',
+    delays[0] === '0s' && delays[1] === '0.04s',
+    delays.slice(0, 3).join(' '),
+  );
 
   // R22 — deleting lands an Undo toast that restores the row.
   const before = await page.$$eval('.table tbody tr', (rows) => rows.length);
@@ -98,22 +113,30 @@ const animations = (page, selector) =>
     return {
       ok: Boolean(
         popup?.classList.contains('swal2-loading') ||
-          confirm?.classList.contains('swal2-loading') ||
-          confirm?.disabled ||
-          confirm?.classList.contains('confirm-done'),
+        confirm?.classList.contains('swal2-loading') ||
+        confirm?.disabled ||
+        confirm?.classList.contains('confirm-done'),
       ),
       classes: `${popup?.className} / ${confirm?.className}`,
     };
   });
   check('R20 confirm shows the spinner while it works', spinner.ok, spinner.classes);
   await page.waitForSelector('.swal2-container', { state: 'detached', timeout: 5000 });
-  await page.waitForFunction((count) => document.querySelectorAll('.table tbody tr').length === count - 1, before, { timeout: 5000 });
+  await page.waitForFunction(
+    (count) => document.querySelectorAll('.table tbody tr').length === count - 1,
+    before,
+    { timeout: 5000 },
+  );
   check('R22 row is removed optimistically', true);
   await page.waitForSelector('.toast__action');
   const undoLabel = await page.textContent('.toast__action');
   check('R22 Undo toast is offered for 8s', undoLabel.trim() === 'Undo', undoLabel.trim());
   await page.click('.toast__action');
-  await page.waitForFunction((count) => document.querySelectorAll('.table tbody tr').length >= count, before, { timeout: 5000 });
+  await page.waitForFunction(
+    (count) => document.querySelectorAll('.table tbody tr').length >= count,
+    before,
+    { timeout: 5000 },
+  );
   check('R22 Undo restores the row', true);
 
   // R20 — the drawer's reset button owns its pending → check → idle cycle and never resizes.
@@ -126,8 +149,11 @@ const animations = (page, selector) =>
   await resetButton.click();
   const busy = await resetButton.getAttribute('aria-busy');
   const boxAfter = await resetButton.boundingBox();
-  check('R20 action button is busy and does not resize', busy === 'true' && Math.abs(boxBefore.width - boxAfter.width) < 1,
-    `busy=${busy} ${boxBefore.width}→${boxAfter.width}`);
+  check(
+    'R20 action button is busy and does not resize',
+    busy === 'true' && Math.abs(boxBefore.width - boxAfter.width) < 1,
+    `busy=${busy} ${boxBefore.width}→${boxAfter.width}`,
+  );
   await page.waitForSelector('dialog[open] button.is-success', { timeout: 3000 });
   check('R20 the spinner becomes a check', true);
   await page.keyboard.press('Escape');
@@ -142,24 +168,64 @@ const animations = (page, selector) =>
   const point = { x: rowBox.x + rowBox.width / 2, y: rowBox.y + rowBox.height / 2 };
   await page.evaluate(({ x, y }) => {
     const target = document.elementFromPoint(x, y);
-    target.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 1, bubbles: true, clientX: x, clientY: y }));
+    target.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerType: 'touch',
+        pointerId: 1,
+        bubbles: true,
+        clientX: x,
+        clientY: y,
+      }),
+    );
   }, point);
   await page.waitForTimeout(60);
   await page.evaluate(({ x, y }) => {
     const target = document.elementFromPoint(x, y);
-    target.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', pointerId: 1, bubbles: true, clientX: x - 50, clientY: y }));
+    target.dispatchEvent(
+      new PointerEvent('pointermove', {
+        pointerType: 'touch',
+        pointerId: 1,
+        bubbles: true,
+        clientX: x - 50,
+        clientY: y,
+      }),
+    );
   }, point);
   await page.waitForTimeout(60);
   await page.evaluate(({ x, y }) => {
     const target = document.elementFromPoint(x, y);
-    target.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', pointerId: 1, bubbles: true, clientX: x - 90, clientY: y }));
-    target.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 1, bubbles: true, clientX: x - 90, clientY: y }));
+    target.dispatchEvent(
+      new PointerEvent('pointermove', {
+        pointerType: 'touch',
+        pointerId: 1,
+        bubbles: true,
+        clientX: x - 90,
+        clientY: y,
+      }),
+    );
+    target.dispatchEvent(
+      new PointerEvent('pointerup', {
+        pointerType: 'touch',
+        pointerId: 1,
+        bubbles: true,
+        clientX: x - 90,
+        clientY: y,
+      }),
+    );
   }, point);
   await page.waitForTimeout(400);
   const revealed = await page.$eval('.table tbody tr', (node) =>
-    Number(/translateX\((-?\d+(?:\.\d+)?)px\)/.exec(node.querySelector('[data-swipe-body]').style.transform)?.[1] ?? 0),
+    Number(
+      /translateX\((-?\d+(?:\.\d+)?)px\)/.exec(
+        node.querySelector('[data-swipe-body]').style.transform,
+      )?.[1] ?? 0,
+    ),
   );
-  check('R19 swipe snaps the row open to the action width', Math.abs(revealed + 96) < 4, `${revealed}px`);
+  check(
+    'R19 swipe snaps the row open to the action width',
+    Math.abs(revealed + 96) < 4,
+    `${revealed}px`,
+  );
 
   check('no console errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await context.close();
@@ -171,8 +237,15 @@ const animations = (page, selector) =>
   await page.locator('button', { hasText: 'New order' }).first().click();
   await page.waitForSelector('dialog[open]');
   const morph = await animations(page, 'dialog[open]');
-  check('reduced motion: no transform morph', !morph.some((item) => item.property === 'transform'), JSON.stringify(morph));
-  const rowDelay = await page.$eval('.table tbody tr', (row) => getComputedStyle(row).animationDuration);
+  check(
+    'reduced motion: no transform morph',
+    !morph.some((item) => item.property === 'transform'),
+    JSON.stringify(morph),
+  );
+  const rowDelay = await page.$eval(
+    '.table tbody tr',
+    (row) => getComputedStyle(row).animationDuration,
+  );
   check('reduced motion: the row entrance is not played', parseFloat(rowDelay) <= 0.001, rowDelay);
   const token = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--motion-ui').trim(),

@@ -110,10 +110,22 @@ function overdue(order) {
       :data-order-code="order.order_code"
       :class="{ 'is-holding': holdingId === order.id }"
       :style="stagger(index)"
-      @pointerdown="onRowPointerDown($event, order); swipe.onPointerDown($event)"
-      @pointermove="onRowPointerMove($event); swipe.onPointerMove($event)"
-      @pointerup="clearHold(); swipe.onPointerUp($event)"
-      @pointercancel="clearHold(); swipe.reset()"
+      @pointerdown="
+        onRowPointerDown($event, order);
+        swipe.onPointerDown($event);
+      "
+      @pointermove="
+        onRowPointerMove($event);
+        swipe.onPointerMove($event);
+      "
+      @pointerup="
+        clearHold();
+        swipe.onPointerUp($event);
+      "
+      @pointercancel="
+        clearHold();
+        swipe.reset();
+      "
       @pointerleave="clearHold"
     >
       <td class="cell-code" data-label="Order ID" data-swipe-body>{{ order.order_code }}</td>
@@ -176,7 +188,9 @@ function overdue(order) {
 
     <template #empty>
       <div class="empty">
-        <p class="prose"><strong>{{ emptyTitle }}</strong></p>
+        <p class="prose">
+          <strong>{{ emptyTitle }}</strong>
+        </p>
         <p class="prose">{{ emptyMessage }}</p>
       </div>
     </template>

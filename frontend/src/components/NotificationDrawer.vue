@@ -69,12 +69,7 @@ function readAll() {
         <option value="desc">Newest first</option>
         <option value="asc">Oldest first</option>
       </select>
-      <button
-        v-if="store.unreadCount"
-        type="button"
-        class="btn btn--secondary"
-        @click="readAll"
-      >
+      <button v-if="store.unreadCount" type="button" class="btn btn--secondary" @click="readAll">
         Mark all read
       </button>
     </div>

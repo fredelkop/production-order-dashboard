@@ -182,7 +182,11 @@ export const updateUserSchema = z
       ctx.addIssue({ code: 'custom', message: 'Nothing to update' });
     }
     if (value.status === 'rejected' && (value.statusReason ?? '').length < 3) {
-      ctx.addIssue({ code: 'custom', message: 'Give a reason for the rejection', path: ['statusReason'] });
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Give a reason for the rejection',
+        path: ['statusReason'],
+      });
     }
   });
 

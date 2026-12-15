@@ -4,7 +4,9 @@ import RollingNumber from '../src/components/RollingNumber.vue';
 
 describe('RollingNumber', () => {
   it('groups digits with Intl.NumberFormat en-MY', () => {
-    const wrapper = mount(RollingNumber, { props: { value: 12800, description: 'orders in total' } });
+    const wrapper = mount(RollingNumber, {
+      props: { value: 12800, description: 'orders in total' },
+    });
     expect(new Intl.NumberFormat('en-MY').format(12800)).toBe('12,800');
     expect(wrapper.find('.visually-hidden').text()).toBe('orders in total');
     expect(wrapper.find('.roll__visual').attributes('aria-hidden')).toBe('true');

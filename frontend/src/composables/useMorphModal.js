@@ -30,7 +30,11 @@ export function morphFrom(trigger, panel) {
         borderRadius: `${Math.min(from.height, from.width) / 2}px`,
         opacity: 0.4,
       },
-      { transform: 'translate(0, 0) scale(1, 1)', borderRadius: getComputedStyle(panel).borderRadius, opacity: 1 },
+      {
+        transform: 'translate(0, 0) scale(1, 1)',
+        borderRadius: getComputedStyle(panel).borderRadius,
+        opacity: 1,
+      },
     ],
     { duration: 260, easing: EASE },
   );

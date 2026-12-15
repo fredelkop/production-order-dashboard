@@ -65,7 +65,10 @@ const {
 });
 
 // Navigation is activity too, otherwise a user reading a long page would be signed out.
-watch(() => route.fullPath, () => markActivity());
+watch(
+  () => route.fullPath,
+  () => markActivity(),
+);
 
 // One place handles every way a session can end: sign-out, idle timeout, or the server revoking it.
 watch(

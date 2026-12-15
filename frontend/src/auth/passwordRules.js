@@ -73,8 +73,20 @@ export function passwordStrength(password, email = '') {
 export function passwordChecklist(password, email = '') {
   const value = normalise(password);
   return [
-    { key: 'length', label: `At least ${PASSWORD_MIN} characters`, ok: value.length >= PASSWORD_MIN },
-    { key: 'common', label: 'Not a commonly used password', ok: !COMMON_PASSWORDS.has(value.toLowerCase()) },
-    { key: 'email', label: "Doesn't contain your email name", ok: passwordNotice(value, email) !== EMAIL_NOTICE },
+    {
+      key: 'length',
+      label: `At least ${PASSWORD_MIN} characters`,
+      ok: value.length >= PASSWORD_MIN,
+    },
+    {
+      key: 'common',
+      label: 'Not a commonly used password',
+      ok: !COMMON_PASSWORDS.has(value.toLowerCase()),
+    },
+    {
+      key: 'email',
+      label: "Doesn't contain your email name",
+      ok: passwordNotice(value, email) !== EMAIL_NOTICE,
+    },
   ];
 }

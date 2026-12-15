@@ -225,7 +225,11 @@ const authMobile = await authPage.evaluate(() => ({
   scrollWidth: document.documentElement.scrollWidth,
   clientWidth: document.documentElement.clientWidth,
 }));
-check('no horizontal scroll on the auth page at 375', authMobile.scrollWidth <= authMobile.clientWidth, authMobile);
+check(
+  'no horizontal scroll on the auth page at 375',
+  authMobile.scrollWidth <= authMobile.clientWidth,
+  authMobile,
+);
 const authMobileScan = await axeScan(authPage);
 check('axe auth register mobile', authMobileScan.length === 0, authMobileScan);
 check('auth console clean', authLog.errors.length === 0, authLog.errors);

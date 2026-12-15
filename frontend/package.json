@@ -12,9 +12,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "node scripts/check-reflow.mjs",
+    "test:e2e": "node scripts/e2e.mjs && node scripts/check-reflow.mjs",
     "verify:ui": "node scripts/verify-ui.mjs",
     "verify:motion": "node scripts/verify-motion.mjs",
+    "verify:firefox": "node scripts/verify-firefox.mjs",
     "lint": "eslint src tests"
   },
   "dependencies": {

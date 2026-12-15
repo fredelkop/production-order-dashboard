@@ -19,9 +19,7 @@ export const useAuthStore = defineStore('auth', () => {
   const pendingReason = ref('');
 
   const isAdmin = computed(() => user.value?.role === 'Admin');
-  const canWrite = computed(() =>
-    ['Admin', 'Production Manager'].includes(user.value?.role ?? ''),
-  );
+  const canWrite = computed(() => ['Admin', 'Production Manager'].includes(user.value?.role ?? ''));
   const pending = computed(() => Boolean(pendingToken.value));
 
   function apply(session) {

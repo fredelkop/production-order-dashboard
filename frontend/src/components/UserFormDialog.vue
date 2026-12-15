@@ -19,7 +19,13 @@ const STATUSES = [
   { value: 'suspended', label: 'Suspended' },
 ];
 
-const form = reactive({ name: '', email: '', role: 'Shop Floor Operator', status: 'approved', sendInvite: true });
+const form = reactive({
+  name: '',
+  email: '',
+  role: 'Shop Floor Operator',
+  status: 'approved',
+  sendInvite: true,
+});
 const errors = reactive({ name: '', email: '' });
 const nameInput = ref(null);
 const submitButton = ref(null);
@@ -100,7 +106,11 @@ function submit() {
           aria-describedby="user-email-hint user-email-error"
         />
         <p id="user-email-hint" class="field__hint">
-          {{ user ? 'The email is the account id and cannot be changed.' : 'The invite goes to this address.' }}
+          {{
+            user
+              ? 'The email is the account id and cannot be changed.'
+              : 'The invite goes to this address.'
+          }}
         </p>
         <p v-show="errors.email" id="user-email-error" class="field__error">{{ errors.email }}</p>
       </div>

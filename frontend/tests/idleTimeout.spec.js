@@ -62,4 +62,21 @@ describe('useIdleTimeout', () => {
     expect(onTimeout).not.toHaveBeenCalled();
     idle.stop();
   });
+
+  it('takes activity from another tab through the storage fallback', () => {
+    const onTimeout = vi.fn();
+    const idle = useIdleTimeout({ enabled: true, onTimeout });
+
+    vi.advanceTimersByTime(29 * MINUTE);
+    expect(idle.warning.value).toBe(true);
+
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'sudo.auth.activity', newValue: String(Date.now()) }),
+    );
+    expect(idle.warning.value).toBe(false);
+
+    vi.advanceTimersByTime(20 * MINUTE);
+    expect(onTimeout).not.toHaveBeenCalled();
+    idle.stop();
+  });
 });

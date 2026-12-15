@@ -231,7 +231,7 @@
 }
 
 .morph-btn.is-error {
-  animation: morph-shake 300ms var(--ease-out);
+  animation: morph-shake 280ms var(--ease-out);
 }
 
 .morph-btn.is-error .morph-btn__mark--cross {

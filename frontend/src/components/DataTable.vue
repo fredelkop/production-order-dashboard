@@ -67,7 +67,9 @@ function onSelect(event) {
     <div v-if="loading || rows.length" class="table-scroll">
       <table class="table" :aria-busy="loading">
         <caption class="visually-hidden">
-          {{ caption }}
+          {{
+            caption
+          }}
         </caption>
         <thead>
           <tr>

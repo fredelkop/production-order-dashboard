@@ -184,13 +184,20 @@ async function completeGoogle() {
       <RoleChoice v-model="googleRole" />
       <p v-if="formError" class="form__error" role="alert">{{ formError }}</p>
       <div class="auth-card__row auth-card__row--end">
-        <button type="button" class="btn btn--primary" :disabled="auth.busy" @click="completeGoogle">
+        <button
+          type="button"
+          class="btn btn--primary"
+          :disabled="auth.busy"
+          @click="completeGoogle"
+        >
           Continue
         </button>
         <button type="button" class="btn btn--ghost" @click="googleTicket = ''">Cancel</button>
       </div>
     </div>
 
-    <p class="auth-card__alt">New here? <RouterLink to="/register">Create an account</RouterLink></p>
+    <p class="auth-card__alt">
+      New here? <RouterLink to="/register">Create an account</RouterLink>
+    </p>
   </AuthLayout>
 </template>

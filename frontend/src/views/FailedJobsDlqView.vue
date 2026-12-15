@@ -149,11 +149,7 @@ async function purge(job) {
         caption="Failed jobs in the dead letter queue"
         @sort="toggleSort"
       >
-        <tr
-          v-for="(job, index) in store.rows"
-          :key="job.id"
-          :style="stagger(index)"
-        >
+        <tr v-for="(job, index) in store.rows" :key="job.id" :style="stagger(index)">
           <td class="cell-code" data-label="Job">
             <span class="mid" :title="job.job_id">
               <span class="mid__head">{{ splitId(job.job_id).head }}</span>

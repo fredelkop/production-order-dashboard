@@ -497,6 +497,7 @@ svg {
   display: inline-grid;
   align-items: center;
   min-height: 2.75rem;
+  min-inline-size: 2.75rem;
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
@@ -798,6 +799,12 @@ svg {
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
+}
+
+/* Pager buttons carry an icon only, so the label cannot set their width. */
+.pagination .btn {
+  min-inline-size: 2.75rem;
+  justify-content: center;
 }
 
 /* Empty and loading */
@@ -1256,8 +1263,8 @@ svg {
 }
 
 .cell-select input {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .link-btn {
@@ -1274,6 +1281,12 @@ svg {
 .link-btn:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* A name in a table cell is a real target: grow the hit area to 44px without moving the row. */
+.table .link-btn {
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
 }
 
 @media (hover: hover) and (pointer: fine) {

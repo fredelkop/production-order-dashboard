@@ -76,7 +76,8 @@ export function list({ search, status, role, page, limit, sort }) {
 }
 
 export function countPending() {
-  return getDb().prepare("SELECT COUNT(*) AS total FROM users WHERE status = 'pending'").get().total;
+  return getDb().prepare("SELECT COUNT(*) AS total FROM users WHERE status = 'pending'").get()
+    .total;
 }
 
 /** Returns `{ record, conflict }`: a stale version is a conflict, not a silent overwrite. */

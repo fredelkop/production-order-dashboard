@@ -61,6 +61,15 @@ describe('PasswordField', () => {
     expect(wrapper.find('.pw-cells').attributes('aria-hidden')).toBe('true');
   });
 
+  it('exposes the label, the hint and the reveal control to assistive technology', () => {
+    const wrapper = mountField({ hint: 'At least 10 characters.' });
+
+    expect(wrapper.find('label').attributes('for')).toBe('pw');
+    expect(wrapper.find('label').text()).toBe('Password');
+    expect(wrapper.find('#pw').attributes('aria-describedby')).toBe('pw-hint');
+    expect(wrapper.find('.pw-toggle').attributes('aria-label')).toBe('Show password');
+  });
+
   it('falls back to the plain input once the overlay cannot follow the text', () => {
     const wrapper = mountField({ modelValue: 'x'.repeat(41) });
 

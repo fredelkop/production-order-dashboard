@@ -93,7 +93,11 @@ export const useNotificationStore = defineStore('notifications', () => {
       return snapshot;
     } catch (caught) {
       rows.value.splice(index, 0, snapshot.item);
-      meta.value = { ...meta.value, total: meta.value.total + 1, unread: unreadCount.value + (snapshot.item.read_at ? 0 : 1) };
+      meta.value = {
+        ...meta.value,
+        total: meta.value.total + 1,
+        unread: unreadCount.value + (snapshot.item.read_at ? 0 : 1),
+      };
       throw caught;
     }
   }
@@ -111,7 +115,10 @@ export const useNotificationStore = defineStore('notifications', () => {
   }
 
   async function setSort(direction) {
-    await fetchNotifications({ sort: direction === 'asc' ? 'created_at:asc' : 'created_at:desc', page: 1 });
+    await fetchNotifications({
+      sort: direction === 'asc' ? 'created_at:asc' : 'created_at:desc',
+      page: 1,
+    });
   }
 
   let syncTimer = null;

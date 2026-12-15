@@ -163,8 +163,7 @@ export const api = {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       }),
     google: (body) => request({ method: 'post', url: '/auth/google', data: body }),
-    googleComplete: (body) =>
-      request({ method: 'post', url: '/auth/google/complete', data: body }),
+    googleComplete: (body) => request({ method: 'post', url: '/auth/google/complete', data: body }),
     forgot: (body) => request({ method: 'post', url: '/auth/forgot', data: body }),
     reset: (body) => request({ method: 'post', url: '/auth/reset', data: body }),
     refresh: () => refreshSession(),

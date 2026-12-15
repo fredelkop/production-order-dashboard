@@ -64,7 +64,11 @@ export async function create(input, actor) {
     approvedBy: input.status === 'approved' ? actor.id : null,
     approvedAt: input.status === 'approved' ? now : null,
   });
-  audit(actor, user, 'created', { role: user.role, status: user.status, invited: input.sendInvite });
+  audit(actor, user, 'created', {
+    role: user.role,
+    status: user.status,
+    invited: input.sendInvite,
+  });
   if (input.sendInvite) await authService.issuePasswordReset(user);
   return user;
 }

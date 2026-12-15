@@ -98,8 +98,6 @@ async function submit() {
       />
     </form>
 
-    <p class="auth-card__alt">
-      Remembered it? <RouterLink to="/login">Sign in</RouterLink>
-    </p>
+    <p class="auth-card__alt">Remembered it? <RouterLink to="/login">Sign in</RouterLink></p>
   </AuthLayout>
 </template>

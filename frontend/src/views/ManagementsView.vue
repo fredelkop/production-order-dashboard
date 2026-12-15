@@ -200,11 +200,7 @@ async function remove(row) {
       caption="Item records"
       @sort="toggleSort"
     >
-      <tr
-        v-for="(row, index) in store.rows"
-        :key="row.id"
-        :style="stagger(index)"
-      >
+      <tr v-for="(row, index) in store.rows" :key="row.id" :style="stagger(index)">
         <td class="cell-code" data-label="Code">{{ row.code }}</td>
         <td data-label="Name">
           <span class="clamp-2">{{ row.name }}</span>

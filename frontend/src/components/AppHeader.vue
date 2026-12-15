@@ -150,7 +150,14 @@ const healthDetail = computed(() => {
     <div class="menu-drawer__account">
       <p class="menu-drawer__name">{{ auth.user?.name }}</p>
       <span class="badge badge--role">{{ auth.user?.role }}</span>
-      <button type="button" class="btn btn--secondary" @click="menuOpen = false; emit('sign-out')">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        @click="
+          menuOpen = false;
+          emit('sign-out');
+        "
+      >
         <AppIcon name="logout" />
         Sign out
       </button>
