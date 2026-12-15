@@ -65,6 +65,53 @@ export const listOrdersQuerySchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(3).max(200),
   password: z.string().min(1).max(200),
+  recaptchaToken: z.string().max(4000).optional(),
+});
+
+const REQUESTABLE_ROLES = ['Production Manager', 'Shop Floor Operator'];
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your full name').max(120),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(200)
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter a valid email address'),
+  password: z.string().min(10, 'Use at least 10 characters').max(128),
+  requestedRole: z.enum(REQUESTABLE_ROLES, 'Choose a role'),
+  recaptchaToken: z.string().max(4000).optional(),
+  website: z.string().max(200).optional(),
+});
+
+export const googleLoginSchema = z.object({
+  credential: z.string().min(10).max(8000),
+  nonce: z.string().min(8).max(200),
+  recaptchaToken: z.string().max(4000).optional(),
+});
+
+export const googleCompleteSchema = z.object({
+  signupTicket: z.string().min(10).max(4000),
+  requestedRole: z.enum(REQUESTABLE_ROLES, 'Choose a role'),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().min(3).max(200),
+  recaptchaToken: z.string().max(4000).optional(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(10).max(500),
+  password: z.string().min(10, 'Use at least 10 characters').max(128),
+});
+
+export const notificationQuerySchema = z.object({
+  page,
+  limit,
+  unread: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
 });
 
 export const managementSchema = z.object({

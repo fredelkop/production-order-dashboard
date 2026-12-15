@@ -12,6 +12,7 @@ import { apiLimiter } from './middleware/rateLimiter.js';
 import { insert as recordAudit } from './repositories/auditRepository.js';
 import { apiRoutes } from './routes/apiRoutes.js';
 import * as dlqService from './services/dlqService.js';
+import { registerSubscribers } from './services/notificationService.js';
 
 let workersWired = false;
 
@@ -32,6 +33,8 @@ function wireWorkers() {
       attempts: event.data.attempts,
     });
   });
+
+  registerSubscribers();
 }
 
 export function createApp() {

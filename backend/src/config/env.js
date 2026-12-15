@@ -29,6 +29,12 @@ function fraction(name, fallback) {
   return value;
 }
 
+function flag(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  return raw.toLowerCase() === 'true';
+}
+
 function secret(name, devFallback) {
   const value = process.env[name];
   if (value) {
@@ -48,11 +54,53 @@ const env = {
   dbPath: isTest
     ? ':memory:'
     : path.resolve(backendRoot, process.env.DB_PATH ?? './data/production-orders.sqlite'),
-  authEnabled: (process.env.AUTH_ENABLED ?? 'true').toLowerCase() !== 'false',
+  authEnabled: flag('AUTH_ENABLED', true),
   accessSecret: secret('JWT_ACCESS_SECRET', 'dev-only-access-secret-not-for-production'),
   refreshSecret: secret('JWT_REFRESH_SECRET', 'dev-only-refresh-secret-not-for-production'),
   accessTtl: process.env.ACCESS_TOKEN_TTL ?? '15m',
   refreshTtl: process.env.REFRESH_TOKEN_TTL ?? '7d',
+  sessionIdleTimeoutMin: positiveInt('SESSION_IDLE_TIMEOUT_MIN', 30),
+  appBaseUrl: (process.env.APP_BASE_URL ?? 'http://localhost:5173').replace(/\/+$/, ''),
+  bootstrap: {
+    email: process.env.ADMIN_BOOTSTRAP_EMAIL ?? 'syazwanmarzuki7103@gmail.com',
+    password: process.env.ADMIN_BOOTSTRAP_PASSWORD ?? '',
+  },
+  demo: {
+    users: flag('SEED_DEMO_USERS', !isProduction),
+    password: process.env.DEMO_PASSWORD ?? 'Demo123!',
+  },
+  mail: {
+    from: process.env.MAIL_FROM ?? 'SuDu AI <syazwanmarzuki7103@gmail.com>',
+    host: process.env.SMTP_HOST ?? '',
+    port: positiveInt('SMTP_PORT', 587),
+    user: process.env.SMTP_USER ?? '',
+    pass: process.env.SMTP_PASS ?? '',
+    outboxDir: path.resolve(backendRoot, process.env.MAIL_OUTBOX_DIR ?? '.mail-outbox'),
+  },
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
+  recaptcha: {
+    enabled: flag('RECAPTCHA_ENABLED', false),
+    secret: process.env.RECAPTCHA_SECRET_KEY ?? '',
+    minScore: fraction('RECAPTCHA_MIN_SCORE', 0.5),
+    hostnames: (process.env.RECAPTCHA_HOSTNAMES ?? '')
+      .split(',')
+      .map((host) => host.trim())
+      .filter(Boolean),
+    timeoutMs: 3000,
+  },
+  rateLimits: {
+    loginAccount: positiveInt('LOGIN_ACCOUNT_MAX', 5),
+    loginIp: positiveInt('LOGIN_IP_MAX', 20),
+    loginWindowMs: positiveInt('LOGIN_WINDOW_MS', 15 * 60_000),
+    register: positiveInt('REGISTER_MAX', 5),
+    registerWindowMs: positiveInt('REGISTER_WINDOW_MS', 60 * 60_000),
+    forgotEmail: positiveInt('FORGOT_EMAIL_MAX', 3),
+    forgotIp: positiveInt('FORGOT_IP_MAX', 10),
+    forgotWindowMs: positiveInt('FORGOT_WINDOW_MS', 60 * 60_000),
+    reset: positiveInt('RESET_MAX', 10),
+    resetWindowMs: positiveInt('RESET_WINDOW_MS', 60 * 60_000),
+  },
+  passwordHashN: positiveInt('SCRYPT_N', 2 ** 17),
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim())
@@ -60,10 +108,17 @@ const env = {
   rateLimit: {
     windowMs: positiveInt('RATE_LIMIT_WINDOW_MS', 60_000),
     max: positiveInt('RATE_LIMIT_MAX', 300),
-    authMax: positiveInt('AUTH_RATE_LIMIT_MAX', 20),
   },
   mesFailureRate: fraction('MES_FAILURE_RATE', 0.1),
   timezone: 'Asia/Kuala_Lumpur',
 };
+
+// A production build with auth off has no way back except a restart, so it refuses to start.
+if (isProduction && !env.authEnabled) {
+  throw new Error('AUTH_ENABLED=false is not allowed when NODE_ENV=production');
+}
+if (env.recaptcha.enabled && !env.recaptcha.secret) {
+  throw new Error('RECAPTCHA_SECRET_KEY is required when RECAPTCHA_ENABLED=true');
+}
 
 export default env;

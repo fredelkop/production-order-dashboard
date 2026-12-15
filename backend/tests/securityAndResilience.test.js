@@ -3,14 +3,16 @@ import { createApp } from '../src/app.js';
 import { getDb } from '../src/config/db.js';
 import env from '../src/config/env.js';
 import * as dlqRepository from '../src/repositories/dlqRepository.js';
+import { seedTestUsers, TEST_ACCOUNTS } from './helpers/users.js';
 
 env.mesFailureRate = 0;
 const app = createApp();
+seedTestUsers();
 
 const ACCOUNTS = {
-  admin: { email: 'admin@sudo.ai', password: 'Admin123!' },
-  manager: { email: 'manager@sudo.ai', password: 'Manager123!' },
-  operator: { email: 'operator@sudo.ai', password: 'Operator123!' },
+  admin: { email: TEST_ACCOUNTS.admin.email, password: TEST_ACCOUNTS.admin.password },
+  manager: { email: TEST_ACCOUNTS.manager.email, password: TEST_ACCOUNTS.manager.password },
+  operator: { email: TEST_ACCOUNTS.operator.email, password: TEST_ACCOUNTS.operator.password },
 };
 
 const order = () => ({
@@ -63,7 +65,7 @@ beforeEach(() => {
      DELETE FROM audit_log;
      DELETE FROM dead_letters;
      DELETE FROM managements;
-     DELETE FROM refresh_tokens;`,
+     DELETE FROM sessions;`,
   );
 });
 

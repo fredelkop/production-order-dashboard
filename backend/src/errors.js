@@ -1,10 +1,12 @@
 export class AppError extends Error {
-  constructor(status, message, { errors = [], data } = {}) {
+  constructor(status, message, { errors = [], data, code, retryAfter } = {}) {
     super(message);
     this.name = 'AppError';
     this.status = status;
     this.errors = errors;
     this.data = data;
+    this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 

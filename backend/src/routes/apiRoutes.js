@@ -4,11 +4,19 @@ import * as dlqController from '../controllers/dlqController.js';
 import * as eventController from '../controllers/eventController.js';
 import * as healthController from '../controllers/healthController.js';
 import * as managementController from '../controllers/managementController.js';
+import * as notificationController from '../controllers/notificationController.js';
 import * as orderController from '../controllers/orderController.js';
-import { authenticate } from '../middleware/authMiddleware.js';
+import { authenticate, authenticatePending } from '../middleware/authMiddleware.js';
 import { csrfProtection } from '../middleware/csrfMiddleware.js';
 import { idempotency } from '../middleware/idempotency.js';
-import { loginLimiter } from '../middleware/rateLimiter.js';
+import {
+  forgotEmailLimiter,
+  forgotIpLimiter,
+  googleLimiter,
+  loginLimiter,
+  registerLimiter,
+  resetLimiter,
+} from '../middleware/rateLimiter.js';
 import { requireRole } from '../middleware/rbacMiddleware.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import * as schemas from '../schemas.js';
@@ -26,6 +34,38 @@ export function apiRoutes() {
     validateRequest({ body: schemas.loginSchema }),
     authController.login,
   );
+  router.post(
+    '/auth/register',
+    registerLimiter,
+    validateRequest({ body: schemas.registerSchema }),
+    authController.register,
+  );
+  router.get('/auth/status', authenticatePending, authController.status);
+  router.post(
+    '/auth/google',
+    googleLimiter,
+    validateRequest({ body: schemas.googleLoginSchema }),
+    authController.google,
+  );
+  router.post(
+    '/auth/google/complete',
+    googleLimiter,
+    validateRequest({ body: schemas.googleCompleteSchema }),
+    authController.googleComplete,
+  );
+  router.post(
+    '/auth/forgot',
+    forgotEmailLimiter,
+    forgotIpLimiter,
+    validateRequest({ body: schemas.forgotPasswordSchema }),
+    authController.forgot,
+  );
+  router.post(
+    '/auth/reset',
+    resetLimiter,
+    validateRequest({ body: schemas.resetPasswordSchema }),
+    authController.reset,
+  );
   router.post('/auth/refresh', csrfProtection, authController.refresh);
   router.post('/auth/logout', csrfProtection, authController.logout);
 
@@ -40,6 +80,28 @@ export function apiRoutes() {
     '/events/poll',
     validateRequest({ query: schemas.pollQuerySchema }),
     eventController.poll,
+  );
+
+  router.get(
+    '/notifications',
+    validateRequest({ query: schemas.notificationQuerySchema }),
+    notificationController.list,
+  );
+  router.post('/notifications/read-all', notificationController.readAll);
+  router.patch(
+    '/notifications/:id/read',
+    validateRequest({ params: schemas.idParamSchema }),
+    notificationController.read,
+  );
+  router.delete(
+    '/notifications/:id',
+    validateRequest({ params: schemas.idParamSchema }),
+    notificationController.remove,
+  );
+  router.post(
+    '/notifications/:id/restore',
+    validateRequest({ params: schemas.idParamSchema }),
+    notificationController.restore,
   );
 
   router.get(

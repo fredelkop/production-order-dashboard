@@ -26,7 +26,9 @@ export function errorHandler(error, req, res, _next) {
   if (error instanceof AppError) {
     body.message = error.message;
     body.errors = error.errors;
+    if (error.code) body.code = error.code;
     if (error.data !== undefined) body.data = error.data;
+    if (error.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));
   } else if (error.type === 'entity.parse.failed') {
     error.status = 400;
     body.message = 'Request body is not valid JSON';

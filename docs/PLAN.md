@@ -11,6 +11,10 @@ Delivered in spec phases 1–7. This file is the frozen map; `docs/PROGRESS.md` 
 | DB | better-sqlite3 13 (WAL) | Synchronous SQLite is the fastest fit for a single node; no ORM to hide SQL from review |
 | Validation | zod 4 | Declarative request schemas, one source for parsing and error messages |
 | Auth | jsonwebtoken 9 + httpOnly refresh cookie | Stateless access token, rotating refresh with replay detection (P1) |
+| Passwords | Node `crypto.scrypt` (N=2^17, r=8, p=1, per-user salt) | OWASP minimum parameters, no native build and no extra dependency; constant-time compare plus a dummy hash for unknown emails |
+| Google sign-in | `google-auth-library` 11 (ID-token verification) | Google's current library for Identity Services; verifies audience, issuer, expiry and nonce |
+| reCAPTCHA | v3 `siteverify`, behind a provider function and the existing circuit breaker | v3 is Google's recommended score-based version for forms; the manual asked for the current one. Enterprise needs a billing/Google Cloud setup the owner has not created, so v3 is the smaller correct choice (see PROGRESS 2026-12-15) |
+| Mail | `nodemailer` 10, file outbox when SMTP is unset | One transport for Gmail app passwords or any SMTP relay; the outbox keeps local development verifiable without secrets |
 | Security | helmet, cors, express-rate-limit, double-submit CSRF | Standard, small, well-audited |
 | Tests | Jest 30 + Supertest (API), Vitest 5 + Vue Test Utils (UI) | Matches the brief and the Vite stack |
 | UI | Vue 3.5 SPA, Pinia 4, Vue Router 5, Vite 8 | Brief requires Vue 3 + Pinia |
@@ -30,12 +34,14 @@ backend/src
                    idempotency, validateRequest, errorHandler
   infrastructure/  eventBus, jobQueue, circuitBreaker, mesDispatch, healthMonitor
   repositories/    orderRepository, managementRepository, dlqRepository,
-                   authRepository (refresh tokens), idempotencyRepository, auditRepository  (all SQL)
-  services/        authService, orderService (priority engine, saga, workflows),
-                   managementService, dlqService
-  controllers/     auth, order, management, dlq, health, event                    (HTTP only)
+                   authRepository (sessions), userRepository, passwordResetRepository,
+                   notificationRepository, idempotencyRepository, auditRepository  (all SQL)
+  services/        authService, passwordService, mailService, recaptchaService,
+                   googleAuthService, notificationService,
+                   orderService (priority engine, saga, workflows), managementService, dlqService
+  controllers/     auth, order, management, dlq, health, event, notification      (HTTP only)
   routes/          apiRoutes.js        /api/v1 canonical, /api alias
-  migrations/      001_init.sql, 002_security.sql, 003_resilience.sql
+  migrations/      001_init.sql, 002_security.sql, 003_resilience.sql, 004_auth_users.sql
   app.js           factory, exported for Supertest
   server.js        listen + graceful shutdown
 frontend/src

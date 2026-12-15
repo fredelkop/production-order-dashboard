@@ -21,3 +21,25 @@ export function list({ entityId, limit = 50 }) {
     )
     .all(String(entityId), limit);
 }
+
+export function insertUserAudit({ actorId, targetId, action, detail }) {
+  getDb()
+    .prepare(
+      'INSERT INTO user_audit (actor_id, target_id, action, detail, created_at) VALUES (?, ?, ?, ?, ?)',
+    )
+    .run(
+      actorId ?? null,
+      targetId,
+      action,
+      detail ? JSON.stringify(detail) : null,
+      new Date().toISOString(),
+    );
+}
+
+export function listUserAudit(targetId, limit = 50) {
+  return getDb()
+    .prepare(
+      'SELECT id, actor_id, target_id, action, detail, created_at FROM user_audit WHERE target_id = ? ORDER BY id DESC LIMIT ?',
+    )
+    .all(targetId, limit);
+}

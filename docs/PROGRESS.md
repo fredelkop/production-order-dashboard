@@ -10,8 +10,30 @@
 | 5 Verify and review | done (2026-12-15) | a4f129d | 16 frontend tests; lint, build; browser pass on the production build: 0 console errors, create/status/theme/keyboard flows, axe 0 serious or critical on 7 scans, no horizontal scroll at 375/1280, CLS 0.000 throttled; Lighthouse 100/100/100. Warning badge AA, CLS, favicon 404 and 7 antislop findings fixed. |
 | 6 README and AI log | done (2026-12-15) | c51de33 | README with the 13 required sections in order: no live URL (SQLite needs a persistent volume), quick start, tier features, API table, architecture, dependency table, scalability, microservices plan, testing, security, assumptions, deferred items, stakeholder paragraph and the AI Usage Log. Every README command rerun: 79 backend and 16 frontend tests, lint, build (113 modules), curl login → create → PATCH, and the `AUTH_ENABLED=false` path. |
 | 7 Final audit | done (2026-12-15) | f114e73 | Task.txt audited line by line against source and command output. Clean clone into an empty folder: `npm run setup`, 79 backend + 16 frontend tests, build (113 modules, 363 ms), `npm run dev`, then login → create → PATCH → list. Repo hygiene: no tracked `node_modules`, `.env` or `*.sqlite*`; one root lockfile; `.env.example` covers every key; `docs/schema.sql` matches the three migrations; no TODO or stub in source. Fixed: a README "sign-in screen" claim that the code does not support, and Pinia marked built instead of verified. |
+| 8A Auth backend, mail, notifications | done (2026-12-15) | COMMIT_HASH | Migration 004: `users`, `sessions`, `password_resets`, `user_audit`, `notifications`, `production_orders.deleted_at` + partial live index; `refresh_tokens` dropped. DB-backed auth (register/approve status codes, scrypt, progressive lockout, reCAPTCHA v3, Google ID tokens, forgot/reset), Nodemailer with file outbox, notification feed plus `notification.created` events, bootstrap admin. 112 backend tests pass (33 new). |
+| 8B Curl token, idle timeout, order delete, seed and cleanup | not started | | |
+| 8C Auth UI | not started | | |
+| 8D Users page, admin header, DataTable, 320px | not started | | |
+| 8E Motion | not started | | |
+| 8F Tests, e2e, review | not started | | |
+| 8G README and AI log | not started | | |
+| 8H Final audit | not started | | |
 
 ## Decisions
+
+- 2026-12-15 — Phase 8A kept to the session table: backend sections 3.1–3.5 and 3.8 (mail, notifications), migrations and the bootstrap admin. Order delete/restore, `/auth/token`, the 30-minute idle timeout and the sort whitelist are 8B, even though 3.8 names the first three, because the 8B row lists them explicitly.
+- 2026-12-15 — Passwords use Node `crypto.scrypt` at the OWASP minimum (N=2^17, r=8, p=1) with a per-user salt and the parameters stored in the hash string. It needs no native build on Windows and no new dependency. `maxmem` is raised because Node defaults to 32 MiB and these parameters need more; unknown emails run a dummy hash so response time does not reveal whether an account exists.
+- 2026-12-15 — The old `refresh_tokens` table is replaced by `sessions` (hashed refresh token, `family_id`, `last_activity_at`). A replayed refresh token revokes the whole family, so a stolen token cannot be rotated alongside the real user. Existing dev databases lose their sessions on migrate and users sign in again.
+- 2026-12-15 — reCAPTCHA v3 `siteverify` is verified from the server, behind one provider function and the existing circuit breaker (3-second timeout, fail closed). v3 is what the spec points at; Enterprise needs a Google Cloud billing setup the owner has not created. The action and hostname are both checked, not just the score.
+- 2026-12-15 — Google ID tokens are verified with `google-auth-library` 11 and the nonce is compared separately in `authService`, because the library checks audience, issuer and expiry but not the nonce. Tests replace the verifier through `setVerifier`, so no test signs a real Google token.
+- 2026-12-15 — Mail goes through `nodemailer`; without `SMTP_HOST` it writes `.eml` files to `backend/.mail-outbox/` (git-ignored). That keeps registration, approval and reset flows verifiable locally with no SMTP secret, and the owner only supplies a password later.
+- 2026-12-15 — The bootstrap admin is created approved with no password unless `ADMIN_BOOTSTRAP_PASSWORD` is set, because the owner signs in with Google. A generated password would have had to be printed to a log, and the phase forbids secrets in logs.
+- 2026-12-15 — The top-999 common-password list lives in `shared/commonPasswords.js` so 8C can import the same list into the client without a second copy drifting. The server enforces it now; the client is a later session.
+- 2026-12-15 — `AppError` gained optional `code` and `retryAfter`. The code is what the client switches on (`ACCOUNT_PENDING`, `ACCOUNT_REJECTED`, `ACCOUNT_SUSPENDED`, `RECAPTCHA_FAILED`, `RESET_INVALID`), so the Awaiting Confirmation page never has to match message text.
+- 2026-12-15 — Login lockout is progressive per account+IP (5 failures in 15 minutes) and per IP (20), both env-tunable, with `Retry-After`. The store is an in-memory module behind a small interface; Redis stays a roadmap item.
+- 2026-12-15 — Backend tests now seed their own users instead of relying on hard-coded demo accounts. The `AUTH_ENABLED=false` bypass still signs in as a demo Admin, so the P0 suite is unchanged.
+- 2026-12-15 — The frontend was not touched in 8A: it still auto-signs in as the demo Admin and will not work against real auth until 8B seeds demo accounts and 8C ships the auth screens.
+- 2026-12-15 — Prettier was run on the files this phase touched. It also reformatted `frontend/src/views/ManagementsView.vue`, whose working tree already carried the user's copy edit; the change is whitespace only.
 
 - 2026-12-15 — Phase 7 audited every Task.txt line against the source rather than the traceability table. Two claims did not survive: the README described a sign-in screen with a role switcher, but the app signs in as Admin on load and the switcher lives in the header, and Pinia was marked `built` where the code and the clean-clone flow verify it. Both were corrected.
 - 2026-12-15 — The clean-clone test ran from an empty folder with no `.env`, no `node_modules` and no database, because a checkout that only works on the author's machine is not a deliverable. Install, tests, build, dev server and the demo flow all passed there.
@@ -85,9 +107,14 @@
 - `.agents/skills/` is tracked: 304 of 437 files, about 11 MB of vendored authoring-tool docs. Harmless to the app, noisy for a reader. Add it to `.gitignore` before the public push if that matters; the files stay on disk.
 - The README curl demo assumes a POSIX shell (Git Bash, WSL, macOS or Linux) and Node for JSON parsing. PowerShell users can run the app but need the PowerShell form of the `AUTH_ENABLED` line.
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
-- The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; see the decision above.
+- The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; it stays until 8C replaces it with real sign-in, 8B seeds matching database accounts, and no deployment should ship it.
+- Real auth is backend-only in 8A. The SPA cannot sign in against it yet; 8B seeds the three demo accounts with `DEMO_PASSWORD` and 8C adds the login, register and reset screens.
+- Mail has no SMTP credentials. Registration, approval and reset messages are written to `backend/.mail-outbox/` as `.eml` files until the owner sets `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`.
+- reCAPTCHA is off by default (`RECAPTCHA_ENABLED=false`) and the production start-up guard refuses an enabled setting with no secret. The owner must create the keys; until then the only human check is rate limiting.
+- Google sign-in needs `GOOGLE_CLIENT_ID`. Without it the endpoint returns `503 GOOGLE_NOT_CONFIGURED`. The bootstrap admin signs in with Google, or with a password only if `ADMIN_BOOTSTRAP_PASSWORD` was set.
+- The bootstrap administrator is created once at boot from `ADMIN_BOOTSTRAP_EMAIL`. Changing that variable later creates a second admin instead of renaming the first.
+- `npm run test` at the repo root now runs backend (112 tests) then frontend (16 tests) and passes.
 - The table's product column truncates at two lines and the order code never wraps, so a very long name is clamped rather than shown in full outside the dialog.
-- `npm run test` at the repo root now runs backend (79 tests) then frontend (16 tests) and passes.
 - `npm run verify:ui -w frontend` needs the API on :3001 and `vite preview` on :4173 plus a Chromium-family browser (BROWSER_PATH overrides discovery). It is deliberately outside `npm test`: CI has no browser.
 - Axe only sees what a scan can see: hidden dialog content is skipped, and a scan taken mid-transition lies about contrast (the script waits for animations to finish). It is a floor, not a substitute for a manual pass.
 - Lighthouse scores are lab data from one machine (Brave, mobile form factor, simulated throttling). Not field data.
@@ -103,14 +130,5 @@
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
-
-All seven phases are done. What remains is submission, and it is user-owned:
-
-1. Decide on `.agents/skills/` (see the phase 7 decision). It does not affect the app.
-2. Push to a public repository and paste the link plus any live URL into `README.md` section 1 if one
-   exists. Nothing else in the README needs to change for that.
-3. Submit the repository link, with the final output export.
-
-Nothing in the code or docs is waiting on a later phase. The deferred list in `README.md` section 11
-is deliberate, not unfinished work.
+Phase 8B.
 

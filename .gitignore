@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+opencode.json
+opencode.example.json
 
 # Local environment
 .env
@@ -16,7 +18,9 @@ backend/data/
 # Logs and editor noise
 *.log
 npm-debug.log*
+.mail-outbox/
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+.agents/

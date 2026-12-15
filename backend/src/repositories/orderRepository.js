@@ -10,15 +10,19 @@ function likePattern(value) {
 }
 
 export function findById(id) {
-  return getDb().prepare(`SELECT ${COLUMNS} FROM production_orders WHERE id = ?`).get(id);
+  return getDb()
+    .prepare(`SELECT ${COLUMNS} FROM production_orders WHERE id = ? AND deleted_at IS NULL`)
+    .get(id);
 }
 
 export function count() {
-  return getDb().prepare('SELECT COUNT(*) AS total FROM production_orders').get().total;
+  return getDb()
+    .prepare('SELECT COUNT(*) AS total FROM production_orders WHERE deleted_at IS NULL')
+    .get().total;
 }
 
 export function list({ status, tier, search, page, limit }) {
-  const filters = [];
+  const filters = ['deleted_at IS NULL'];
   const params = [];
   if (status) {
     filters.push('status = ?');
@@ -80,12 +84,12 @@ export function updateStatus(id, status, expectedVersion, updatedAt) {
   const result = expectedVersion
     ? db
         .prepare(
-          'UPDATE production_orders SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?',
+          'UPDATE production_orders SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ? AND deleted_at IS NULL',
         )
         .run(status, updatedAt, id, expectedVersion)
     : db
         .prepare(
-          'UPDATE production_orders SET status = ?, version = version + 1, updated_at = ? WHERE id = ?',
+          'UPDATE production_orders SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
         )
         .run(status, updatedAt, id);
   return result.changes === 1 ? findById(id) : null;
