@@ -4,19 +4,24 @@ import { RouterView, useRoute, useRouter } from 'vue-router';
 import AppHeader from './components/AppHeader.vue';
 import BaseDialog from './components/BaseDialog.vue';
 import FlashAlertContainer from './components/FlashAlertContainer.vue';
+import MorphButton from './components/MorphButton.vue';
 import NotificationDrawer from './components/NotificationDrawer.vue';
 import { api } from './api/client.js';
 import { useAuthStore } from './stores/auth.js';
+import { useNotificationStore } from './stores/notifications.js';
 import { useOrderStore } from './stores/order.js';
 import { useUiStore } from './stores/ui.js';
 import { useUserStore } from './stores/users.js';
+import { useFeedback } from './composables/useFeedback.js';
 import { useIdleTimeout } from './composables/useIdleTimeout.js';
 import { useRealtimeSync } from './composables/useRealtimeSync.js';
 
 const auth = useAuthStore();
+const notifications = useNotificationStore();
 const orders = useOrderStore();
 const ui = useUiStore();
 const users = useUserStore();
+const feedback = useFeedback();
 const route = useRoute();
 const router = useRouter();
 const drawerOpen = ref(false);
@@ -26,12 +31,13 @@ const authRoute = computed(() => Boolean(route.meta.public));
 
 function handleEvent(event) {
   orders.syncEvent(event);
+  if (event.type.startsWith('notification.')) notifications.refreshSoon();
   if (event.type === 'order.created') {
-    ui.notify('New order', `${event.data.order_code}: ${event.data.product_name}`, 'info');
+    feedback.info('New order', `${event.data.order_code}: ${event.data.product_name}`);
   } else if (event.type === 'order.updated') {
-    ui.notify('Order updated', `${event.data.order_code} is now ${event.data.status}`, 'success');
+    feedback.success('Order updated', `${event.data.order_code} is now ${event.data.status}`);
   } else if (event.type === 'job.failed') {
-    ui.notify('Job failed', `${event.data.jobType} moved to dead letters`, 'error');
+    feedback.error({ message: `${event.data.jobType} moved to dead letters` }, 'Job failed');
   } else if (event.type === 'user.registered' && auth.isAdmin) {
     users.loadPendingCount();
   }
@@ -46,6 +52,7 @@ const realtime = useRealtimeSync({
 async function signOutNow(why) {
   leaveReason.value = why;
   await auth.signOut();
+  notifications.reset();
 }
 
 const {
@@ -65,6 +72,7 @@ watch(
   () => auth.user,
   (user) => {
     if (user || authRoute.value) return;
+    notifications.reset();
     const redirect = route.fullPath;
     router.replace({
       name: 'login',
@@ -133,7 +141,7 @@ onBeforeUnmount(() => {
       unless you stay.
     </p>
     <template #footer>
-      <button type="button" class="btn btn--primary" @click="markActivity()">Stay signed in</button>
+      <MorphButton label="Stay signed in" done-label="Still here" :run="() => markActivity()" />
       <button type="button" class="btn btn--ghost" @click="signOutNow('timeout')">Sign out</button>
     </template>
   </BaseDialog>

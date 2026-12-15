@@ -1,29 +1,46 @@
 <script setup>
 import { ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
+import { morphFrom, morphOut } from '../composables/useMorphModal.js';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, required: true },
   drawer: { type: Boolean, default: false },
+  /** The element that opened this dialog. The panel grows out of it and focus returns to it. */
+  trigger: { type: Object, default: null },
 });
 const emit = defineEmits(['close']);
 
 const titleId = useId();
 const dialogRef = ref(null);
+let token = 0;
+
+defineExpose({ el: dialogRef });
 
 // Native <dialog> gives the focus trap, Esc and the top layer for free.
 watch(
   () => props.open,
-  (open) => {
+  async (open) => {
     const dialog = dialogRef.value;
     if (!dialog) return;
-    if (open && !dialog.open) {
+    const current = ++token;
+
+    if (open) {
+      if (dialog.open) return;
       dialog.showModal();
+      morphFrom(props.trigger, dialog);
       // Land on the field the user came to fill, not the close button.
       dialog.querySelector('[data-autofocus]')?.focus();
+      return;
     }
-    if (!open && dialog.open) dialog.close();
+
+    if (!dialog.open) return;
+    await morphOut(dialog);
+    // A fast reopen mid-exit must not be closed by the animation that started before it.
+    if (current !== token || props.open) return;
+    dialog.close();
+    props.trigger?.focus?.();
   },
   { flush: 'post' },
 );
@@ -36,6 +53,10 @@ function onCancel(event) {
   event.preventDefault();
   requestClose();
 }
+
+function onBackdrop(event) {
+  if (event.target === dialogRef.value) requestClose();
+}
 </script>
 
 <template>
@@ -45,6 +66,7 @@ function onCancel(event) {
     :class="{ 'dialog--drawer': drawer }"
     :aria-labelledby="titleId"
     @cancel="onCancel"
+    @click="onBackdrop"
     @close="requestClose"
   >
     <header class="dialog__header">

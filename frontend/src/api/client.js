@@ -185,6 +185,15 @@ export const api = {
       }),
     clone: (id) => request({ method: 'post', url: `/orders/${id}/clone` }),
     updateStatus: (id, body) => request({ method: 'patch', url: `/orders/${id}`, data: body }),
+    remove: (id, body = {}) => request({ method: 'delete', url: `/orders/${id}`, data: body }),
+    restore: (id) => request({ method: 'post', url: `/orders/${id}/restore` }),
+  },
+  notifications: {
+    list: (params) => request({ method: 'get', url: '/notifications', params }),
+    read: (id) => request({ method: 'patch', url: `/notifications/${id}/read` }),
+    readAll: () => request({ method: 'post', url: '/notifications/read-all' }),
+    remove: (id) => request({ method: 'delete', url: `/notifications/${id}` }),
+    restore: (id) => request({ method: 'post', url: `/notifications/${id}/restore` }),
   },
   managements: {
     list: (params) => request({ method: 'get', url: '/managements', params }),

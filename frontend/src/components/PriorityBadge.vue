@@ -1,4 +1,6 @@
 <script setup>
+import RollingNumber from './RollingNumber.vue';
+
 const VARIANTS = {
   Critical: 'badge--critical',
   High: 'badge--high',
@@ -14,6 +16,8 @@ defineProps({
 <template>
   <span class="row" style="gap: var(--space-2); flex-wrap: nowrap">
     <span class="badge" :class="VARIANTS[tier] ?? 'badge--normal'">{{ tier }}</span>
-    <span class="tabular subtle" :aria-label="`Priority score ${score}`">{{ score }}</span>
+    <span class="tabular subtle">
+      <RollingNumber :value="score" :description="`Priority score ${score}`" />
+    </span>
   </span>
 </template>

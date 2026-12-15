@@ -21,6 +21,14 @@ const ICONS = { success: 'check', error: 'alert', info: 'info' };
         <p v-if="alert.message" class="toast__message">{{ alert.message }}</p>
       </div>
       <button
+        v-if="alert.action"
+        type="button"
+        class="toast__action"
+        @click="ui.runAlertAction(alert)"
+      >
+        {{ alert.action.label }}
+      </button>
+      <button
         type="button"
         class="toast__close"
         aria-label="Dismiss alert"

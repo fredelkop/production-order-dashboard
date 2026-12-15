@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import RollingNumber from './RollingNumber.vue';
 import SkeletonLoader from './SkeletonLoader.vue';
 
 const props = defineProps({
@@ -23,13 +24,13 @@ const cards = computed(() => [
       :key="card.key"
       class="kpi-card"
       :data-testid="`kpi-${card.key}`"
-      :style="{ '--i': Math.min(index, 6) }"
+      :style="{ '--i': Math.min(index, 11) }"
     >
       <p class="kpi-card__label">{{ card.label }}</p>
       <div class="kpi-card__slot">
         <SkeletonLoader v-if="loading" height="1.75rem" width="3rem" />
         <p v-else class="kpi-card__value">
-          {{ card.value.toLocaleString('en-MY') }}
+          <RollingNumber :value="card.value" :description="`${card.label}: ${card.value}`" />
         </p>
       </div>
     </div>

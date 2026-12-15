@@ -1,13 +1,16 @@
 <script setup>
 import { nextTick, reactive, ref, watch } from 'vue';
 import BaseDialog from './BaseDialog.vue';
+import MorphButton from './MorphButton.vue';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   user: { type: Object, default: null },
-  pending: { type: Boolean, default: false },
+  trigger: { type: Object, default: null },
+  /** Returns a promise; a rejection puts the button into its error state. */
+  onSubmit: { type: Function, required: true },
 });
-const emit = defineEmits(['close', 'submit']);
+const emit = defineEmits(['close']);
 
 const ROLES = ['Admin', 'Production Manager', 'Shop Floor Operator'];
 const STATUSES = [
@@ -19,6 +22,7 @@ const STATUSES = [
 const form = reactive({ name: '', email: '', role: 'Shop Floor Operator', status: 'approved', sendInvite: true });
 const errors = reactive({ name: '', email: '' });
 const nameInput = ref(null);
+const submitButton = ref(null);
 
 watch(
   () => props.open,
@@ -43,9 +47,9 @@ function submit() {
   errors.email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Enter a valid email address.';
   if (errors.name || errors.email) {
     nextTick(() => (errors.name ? nameInput.value : null)?.focus());
-    return;
+    return false;
   }
-  emit('submit', {
+  return props.onSubmit({
     id: props.user?.id,
     version: props.user?.version,
     name,
@@ -60,10 +64,11 @@ function submit() {
 <template>
   <BaseDialog
     :open="open"
+    :trigger="trigger"
     :title="user ? 'Edit user' : 'New user'"
     @close="emit('close')"
   >
-    <form class="form" novalidate @submit.prevent="submit">
+    <form class="form" novalidate @submit.prevent="submitButton?.fire($event)">
       <div class="field">
         <label class="field__label" for="user-name">Full name</label>
         <input
@@ -125,9 +130,12 @@ function submit() {
       </label>
 
       <div class="form__actions">
-        <button type="submit" class="btn btn--primary" :disabled="pending">
-          {{ pending ? 'Saving…' : user ? 'Save changes' : 'Create user' }}
-        </button>
+        <MorphButton
+          ref="submitButton"
+          :label="user ? 'Save changes' : 'Create user'"
+          :done-label="user ? 'Changes saved' : 'User created'"
+          :run="submit"
+        />
         <button type="button" class="btn btn--ghost" @click="emit('close')">Cancel</button>
       </div>
     </form>

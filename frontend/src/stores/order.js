@@ -126,6 +126,33 @@ export const useOrderStore = defineStore('orders', () => {
 
   let syncTimer = null;
 
+  // Delete removes the row now and only lands the request afterwards; Undo restores it in place.
+  async function removeOrder(order) {
+    const index = rows.value.findIndex((row) => row.id === order.id);
+    if (index === -1) return null;
+    const snapshot = { order: rows.value[index], index };
+    rows.value.splice(index, 1);
+    meta.value = { ...meta.value, total: Math.max(0, meta.value.total - 1) };
+    try {
+      await api.orders.remove(order.id, { version: snapshot.order.version });
+      loadCounts();
+      return snapshot;
+    } catch (caught) {
+      rows.value.splice(index, 0, snapshot.order);
+      meta.value = { ...meta.value, total: meta.value.total + 1 };
+      throw caught;
+    }
+  }
+
+  async function restoreOrder(snapshot) {
+    if (!snapshot) return null;
+    const { data } = await api.orders.restore(snapshot.order.id);
+    rows.value.splice(Math.min(snapshot.index, rows.value.length), 0, data);
+    meta.value = { ...meta.value, total: meta.value.total + 1 };
+    loadCounts();
+    return data;
+  }
+
   function syncEvent(event) {
     const order = event?.data;
     if (event?.type === 'order.updated' && order) {
@@ -166,6 +193,8 @@ export const useOrderStore = defineStore('orders', () => {
     createOrder,
     cloneOrder,
     updateStatus,
+    removeOrder,
+    restoreOrder,
     syncEvent,
     consumeCloneSeed,
   };

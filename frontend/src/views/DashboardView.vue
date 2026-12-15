@@ -1,21 +1,24 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from '../components/AppIcon.vue';
-import BaseDialog from '../components/BaseDialog.vue';
 import KpiSummaryBar from '../components/KpiSummaryBar.vue';
+import BaseDialog from '../components/BaseDialog.vue';
 import OrderForm from '../components/OrderForm.vue';
 import OrderTable from '../components/OrderTable.vue';
+import RollingNumber from '../components/RollingNumber.vue';
 import { useAuthStore } from '../stores/auth.js';
 import { useOrderStore } from '../stores/order.js';
 import { useDebounce } from '../composables/useDebounce.js';
 import { useFeedback } from '../composables/useFeedback.js';
+import { useMorphModal } from '../composables/useMorphModal.js';
 import { useTableSort } from '../composables/useTableSort.js';
-import { formatNumber } from '../format.js';
+import { confirmDestructive } from '../composables/useConfirm.js';
 
 const auth = useAuthStore();
 const orders = useOrderStore();
 const feedback = useFeedback();
 const debounce = useDebounce(250);
+const { trigger: formTrigger, openWith } = useMorphModal();
 
 const { sort: tableSort, toggle: toggleSort } = useTableSort({
   fields: ['order_code', 'product_name', 'quantity', 'status', 'priority_score', 'due_date'],
@@ -42,12 +45,15 @@ const suggestions = computed(() => {
 });
 
 const pageLabel = computed(() => {
-  const { page, limit, total } = orders.meta;
-  if (!total) return 'No orders';
+  const { page, limit } = orders.meta;
   const from = (page - 1) * limit + 1;
-  const to = Math.min(total, page * limit);
-  return `Showing ${from}–${to} of ${formatNumber(total)}`;
+  return `Showing ${from}–${Math.min(orders.meta.total, page * limit)} of`;
 });
+
+// Rows remount when the view changes, so the 40ms stagger plays again after a sort or filter.
+const viewKey = computed(
+  () => `${orders.filters.status}|${orders.filters.q}|${orders.meta.page}|${tableSort.value}`,
+);
 
 watch(query, (value) => {
   activeOption.value = -1;
@@ -115,12 +121,14 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
-function openCreate() {
+function openCreate(event) {
+  openWith(event);
   formSeed.value = null;
   formOpen.value = true;
 }
 
-function openClone(order) {
+function openClone(order, event) {
+  openWith(event);
   formSeed.value = {
     productName: order.product_name,
     quantity: String(order.quantity),
@@ -146,6 +154,29 @@ async function submitForm(payload) {
     );
   } catch (caught) {
     feedback.error(caught, 'Could not create the order');
+    throw caught;
+  }
+}
+
+async function deleteOrder(order, event) {
+  const confirmed = await confirmDestructive({
+    title: `Delete ${order.order_code}?`,
+    text: `${order.product_name} leaves the queue. The row can be restored from the Undo toast.`,
+    confirmLabel: 'Delete order',
+    trigger: event?.currentTarget ?? null,
+  });
+  if (!confirmed) return 'skip';
+  try {
+    const snapshot = await orders.removeOrder(order);
+    feedback.undo(`Order ${order.order_code} deleted`, order.product_name, () =>
+      orders
+        .restoreOrder(snapshot)
+        .then(() => feedback.success(`Order ${order.order_code} restored`))
+        .catch((caught) => feedback.error(caught, 'Could not restore the order')),
+    );
+  } catch (caught) {
+    feedback.error(caught, `Could not delete ${order.order_code}`);
+    throw caught;
   }
 }
 
@@ -159,6 +190,7 @@ async function changeStatus(order, status) {
     } else {
       feedback.error(caught, `Could not update ${order.order_code}`);
     }
+    throw caught;
   }
 }
 
@@ -261,7 +293,9 @@ function goToPage(page) {
         :loading="orders.loading"
         :busy-id="orders.busyId"
         :can-write="auth.canWrite"
+        :can-delete="auth.canWrite"
         :is-admin="auth.isAdmin"
+        :view-key="viewKey"
         :empty-title="orders.hasFilters ? 'No orders match this view' : 'No orders yet'"
         :empty-message="
           orders.hasFilters
@@ -273,11 +307,15 @@ function goToPage(page) {
         :sort="tableSort"
         @update-status="changeStatus"
         @clone="openClone"
+        @delete="deleteOrder"
         @sort="toggleSort"
       >
         <template #footer>
           <div v-if="orders.rows.length" class="pagination">
-            <p class="muted">{{ pageLabel }}</p>
+            <p class="muted">
+              {{ pageLabel }}
+              <RollingNumber :value="orders.meta.total" description="orders in total" />
+            </p>
             <div class="row">
               <button
                 type="button"
@@ -308,14 +346,14 @@ function goToPage(page) {
 
     <BaseDialog
       :open="formOpen"
+      :trigger="formTrigger"
       :title="formSeed ? 'Clone order' : 'New production order'"
       @close="closeForm"
     >
       <OrderForm
         :initial="formSeed"
-        :pending="orders.saving"
+        :on-submit="submitForm"
         :submit-label="formSeed ? 'Create copy' : 'Create order'"
-        @submit="submitForm"
         @cancel="closeForm"
       />
     </BaseDialog>

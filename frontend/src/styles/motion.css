@@ -1,0 +1,440 @@
+/* Phase 8E motion. Entrances, drags, morphs and rolling numbers.
+   Only transform, opacity and clip-path animate; springs finish every gesture. */
+
+/* 7.4 — 40ms stagger capped at 12 items, 220ms each. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.kpi-card,
+.table tbody tr,
+.notice,
+.menu-drawer__link {
+  animation: row-in 220ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* 7.2 — notification rows rebuilt on the server feed: read dot, title, inline actions. */
+.notice-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.notice-toolbar .role-select {
+  max-width: 12rem;
+}
+
+.notice__body {
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+/* The row body is the sliding layer; the swipe panel sits behind it. */
+.notice {
+  padding: 0;
+}
+
+.notice [data-swipe-body] {
+  position: relative;
+  z-index: 1;
+}
+
+.notice__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.notice__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  transition: opacity 200ms var(--ease-out);
+}
+
+.notice__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.notice__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.notice--unread {
+  border-color: color-mix(in oklab, var(--danger) 35%, var(--border));
+}
+
+.icon-btn--small {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* The label morph owns the box; icons inside it keep their 18px rhythm. */
+.morph-btn__label > svg {
+  flex: none;
+}
+
+.toast__action {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 7.5 — an item leaves, its siblings slide into the gap instead of jumping. */
+.row-leave-active {
+  transition: opacity 180ms var(--ease-out);
+}
+
+.row-leave-to {
+  opacity: 0;
+}
+
+.row-move {
+  transition: transform 240ms var(--ease-out);
+}
+
+/* 7.7 — rolling digits. Each column is a 0–9 strip translated to the current digit. */
+.roll {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll__visual {
+  display: inline-flex;
+}
+
+.roll__glyph {
+  display: inline-block;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.roll__glyph--digit {
+  width: 1ch;
+  text-align: center;
+}
+
+.roll__column {
+  display: block;
+  transition: transform 240ms var(--ease-out);
+}
+
+.roll__digit {
+  display: block;
+  height: 1em;
+  line-height: 1;
+}
+
+/* 7.3 — the action button: label shrinks away, spinner, check, label returns.
+   The box never moves, so nothing around it reflows. */
+.morph-btn {
+  position: relative;
+  justify-content: center;
+}
+
+.morph-btn__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    filter 160ms var(--ease-out);
+}
+
+.morph-btn.is-pending .morph-btn__label,
+.morph-btn.is-success .morph-btn__label,
+.morph-btn.is-error .morph-btn__label {
+  opacity: 0;
+  transform: scale(0.7);
+  filter: blur(2px);
+}
+
+.morph-btn__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.morph-btn__spinner,
+.morph-btn__mark {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 160ms var(--ease-overshoot);
+}
+
+.morph-btn__spinner {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: var(--radius-pill);
+}
+
+.morph-btn__mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.morph-btn.is-pending .morph-btn__spinner {
+  opacity: 1;
+  transform: scale(1);
+  animation: morph-spin 700ms linear infinite;
+}
+
+.morph-btn.is-success .morph-btn__mark--check,
+.morph-btn.is-error .morph-btn__mark--cross {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.morph-btn.is-success .morph-btn__mark--check {
+  stroke-dashoffset: 0;
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 160ms var(--ease-overshoot),
+    stroke-dashoffset 240ms var(--ease-out) 40ms;
+}
+
+.morph-btn.is-error {
+  animation: morph-shake 300ms var(--ease-out);
+}
+
+.morph-btn.is-error .morph-btn__mark--cross {
+  stroke-dashoffset: 0;
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 160ms var(--ease-overshoot),
+    stroke-dashoffset 200ms var(--ease-out);
+}
+
+.morph-btn.is-pending,
+.morph-btn.is-success {
+  cursor: progress;
+  opacity: 1;
+}
+
+.morph-btn:disabled {
+  opacity: 1;
+}
+
+@keyframes morph-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes morph-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-1.5px);
+  }
+}
+
+/* 7.1 — the panel travels out of its trigger; its content waits until it lands. */
+.dialog[data-morphing] {
+  transition: none;
+}
+
+.dialog[data-morphing] .dialog__header,
+.dialog[data-morphing] .dialog__body,
+.dialog[data-morphing] .dialog__footer {
+  opacity: 0;
+}
+
+.dialog .dialog__header,
+.dialog .dialog__body,
+.dialog .dialog__footer {
+  transition: opacity 160ms var(--ease-out) 80ms;
+}
+
+.swal2-popup.morph-open {
+  animation: morph-fade 100ms var(--ease-out);
+}
+
+.swal2-popup.morph-exit {
+  animation: morph-exit 150ms var(--ease-out) forwards;
+}
+
+.swal2-backdrop-show.morph-backdrop {
+  animation: morph-fade 120ms var(--ease-out);
+}
+
+.swal2-backdrop-hide.morph-backdrop-exit {
+  animation: morph-fade 150ms var(--ease-out) reverse forwards;
+}
+
+/* SweetAlert's confirm gets the same spinner → check, then the popup leaves. */
+.swal2-confirm.confirm-done {
+  position: relative;
+  color: transparent !important;
+}
+
+.swal2-confirm.confirm-done::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.75rem;
+  height: 0.4rem;
+  border-left: 2.5px solid var(--on-danger, #fff);
+  border-bottom: 2.5px solid var(--on-danger, #fff);
+  transform: translateY(-25%) rotate(-45deg);
+  animation: morph-fade 120ms var(--ease-out);
+}
+
+@keyframes morph-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes morph-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* 7.2 — swipe-to-reveal. The panel sits behind the row body; the body slides over it. */
+.swipe-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 6rem;
+  padding: var(--space-2);
+  border-start-end-radius: var(--radius-control);
+  border-end-end-radius: var(--radius-control);
+  background: var(--danger);
+}
+
+.swipe-panel__action {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--on-danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swipe-panel__action:active {
+  transform: scale(0.97);
+}
+
+.table tbody tr:has(.swipe-panel),
+.notice {
+  position: relative;
+  overflow: hidden;
+}
+
+.table tbody tr [data-swipe-body] {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 1023px) {
+  .table tbody tr,
+  .notice {
+    touch-action: pan-y;
+  }
+}
+
+/* Toggles animate with the spring curve: they have no pointer velocity to carry. */
+.switch {
+  transition: transform var(--motion-ui) var(--ease-overshoot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .table tbody tr,
+  .notice,
+  .menu-drawer__link {
+    animation: none;
+  }
+
+  .row-leave-active,
+  .row-move {
+    transition: opacity 1ms;
+  }
+
+  .roll__column {
+    transition: none;
+  }
+
+  .morph-btn__spinner {
+    animation: none !important;
+    border-inline-end-color: currentColor;
+    opacity: 0.5;
+  }
+
+  .morph-btn.is-pending .morph-btn__spinner {
+    opacity: 0.5;
+  }
+
+  .morph-btn.is-error {
+    animation: none;
+  }
+
+  .dialog .dialog__header,
+  .dialog .dialog__body,
+  .dialog .dialog__footer {
+    transition: none;
+  }
+
+  .swal2-popup.morph-open,
+  .swal2-popup.morph-exit,
+  .swal2-backdrop-show.morph-backdrop,
+  .swal2-backdrop-hide.morph-backdrop-exit,
+  .swal2-confirm.confirm-done::after {
+    animation: none;
+  }
+
+  .swipe-panel {
+    display: none;
+  }
+}

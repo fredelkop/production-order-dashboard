@@ -1,23 +1,30 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue';
-import AppIcon from './AppIcon.vue';
 import DataTable from './DataTable.vue';
+import MorphButton from './MorphButton.vue';
 import PriorityBadge from './PriorityBadge.vue';
 import StatusBadge from './StatusBadge.vue';
 import { serverNow } from '../api/client.js';
 import { formatDate, formatNumber, todayInKL } from '../format.js';
+import { useSwipeReveal } from '../composables/useSwipeReveal.js';
+import { useStagger } from '../composables/useStagger.js';
 
 const props = defineProps({
   rows: { type: Array, required: true },
   loading: { type: Boolean, default: false },
   busyId: { type: [Number, String], default: null },
   canWrite: { type: Boolean, default: false },
+  canDelete: { type: Boolean, default: false },
   isAdmin: { type: Boolean, default: false },
   sort: { type: String, default: '' },
+  viewKey: { type: [String, Number], default: '' },
   emptyTitle: { type: String, default: 'No orders yet' },
   emptyMessage: { type: String, default: 'Create the first production order to start the queue.' },
 });
-const emit = defineEmits(['update-status', 'clone', 'sort']);
+const emit = defineEmits(['update-status', 'clone', 'delete', 'sort']);
+
+const stagger = useStagger();
+const swipe = useSwipeReveal({ width: 96 });
 
 const COLUMNS = [
   { key: 'order_code', label: 'Order ID', field: 'order_code', class: 'cell-code' },
@@ -93,6 +100,7 @@ function overdue(order) {
     :rows="rows"
     :loading="loading"
     :sort="sort"
+    :view-key="viewKey"
     caption="Production orders, highest priority first"
     @sort="emit('sort', $event)"
   >
@@ -101,49 +109,67 @@ function overdue(order) {
       :key="order.id"
       :data-order-code="order.order_code"
       :class="{ 'is-holding': holdingId === order.id }"
-      :style="{ '--i': Math.min(index, 6) }"
-      @pointerdown="onRowPointerDown($event, order)"
-      @pointermove="onRowPointerMove"
-      @pointerup="clearHold"
-      @pointercancel="clearHold"
+      :style="stagger(index)"
+      @pointerdown="onRowPointerDown($event, order); swipe.onPointerDown($event)"
+      @pointermove="onRowPointerMove($event); swipe.onPointerMove($event)"
+      @pointerup="clearHold(); swipe.onPointerUp($event)"
+      @pointercancel="clearHold(); swipe.reset()"
       @pointerleave="clearHold"
     >
-      <td class="cell-code" data-label="Order ID">{{ order.order_code }}</td>
-      <td class="table__product" data-label="Product">
+      <td class="cell-code" data-label="Order ID" data-swipe-body>{{ order.order_code }}</td>
+      <td class="table__product" data-label="Product" data-swipe-body>
         <span class="clamp-2">{{ order.product_name }}</span>
       </td>
-      <td class="cell-number" data-label="Quantity">{{ formatNumber(order.quantity) }}</td>
-      <td data-label="Status"><StatusBadge :status="order.status" /></td>
-      <td data-label="Priority">
+      <td class="cell-number" data-label="Quantity" data-swipe-body>
+        {{ formatNumber(order.quantity) }}
+      </td>
+      <td data-label="Status" data-swipe-body><StatusBadge :status="order.status" /></td>
+      <td data-label="Priority" data-swipe-body>
         <PriorityBadge :tier="order.priority_tier" :score="order.priority_score" />
       </td>
-      <td class="cell-date" data-label="Due date">
+      <td class="cell-date" data-label="Due date" data-swipe-body>
         <time :datetime="order.due_date">{{ formatDate(order.due_date) }}</time>
         <span v-if="overdue(order)" class="badge badge--critical">Overdue</span>
       </td>
       <td class="cell-actions" data-label="Actions">
-        <div class="row-actions">
+        <div v-if="canDelete" class="swipe-panel" aria-hidden="true">
           <button
+            type="button"
+            class="swipe-panel__action"
+            tabindex="-1"
+            @click="emit('delete', order, $event)"
+          >
+            Delete
+          </button>
+        </div>
+        <div class="row-actions" data-swipe-body>
+          <MorphButton
             v-for="action in actionsFor(order)"
             :key="action.status"
-            type="button"
-            class="btn btn--secondary"
-            :disabled="busyId === order.id"
+            variant="secondary"
+            :label="action.label"
             :aria-label="action.aria"
-            @click="emit('update-status', order, action.status)"
-          >
-            {{ action.label }}
-          </button>
-          <button
-            v-if="canWrite"
-            type="button"
-            class="btn btn--ghost"
+            :done-label="`Now ${action.status}`"
             :disabled="busyId === order.id"
+            :run="() => emit('update-status', order, action.status)"
+          />
+          <MorphButton
+            v-if="canWrite"
+            variant="ghost"
+            icon="copy"
             :aria-label="`Clone order ${order.order_code}`"
-            @click="emit('clone', order)"
-          >
-            <AppIcon name="copy" />
-          </button>
+            :disabled="busyId === order.id"
+            :run="(event) => emit('clone', order, event)"
+          />
+          <MorphButton
+            v-if="canDelete"
+            variant="ghost"
+            icon="trash"
+            :aria-label="`Delete order ${order.order_code}`"
+            :done-label="`Deleted ${order.order_code}`"
+            :disabled="busyId === order.id"
+            :run="(event) => emit('delete', order, event)"
+          />
         </div>
       </td>
     </tr>

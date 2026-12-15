@@ -1,18 +1,21 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import AppIcon from '../components/AppIcon.vue';
 import BaseDialog from '../components/BaseDialog.vue';
 import DataTable from '../components/DataTable.vue';
+import MorphButton from '../components/MorphButton.vue';
+import RollingNumber from '../components/RollingNumber.vue';
 import { useAuthStore } from '../stores/auth.js';
 import { useDlqStore } from '../stores/dlq.js';
 import { useFeedback } from '../composables/useFeedback.js';
+import { useStagger } from '../composables/useStagger.js';
 import { useTableSort } from '../composables/useTableSort.js';
 import { confirmDestructive } from '../composables/useConfirm.js';
-import { formatDateTime, formatNumber } from '../format.js';
+import { formatDateTime } from '../format.js';
 
 const auth = useAuthStore();
 const store = useDlqStore();
 const feedback = useFeedback();
+const stagger = useStagger();
 
 const COLUMNS = [
   { key: 'job_id', label: 'Job', field: 'job_id', class: 'cell-code' },
@@ -67,6 +70,7 @@ async function retry(job) {
     feedback.success('Retry queued', `${job.job_type} for ${job.job_id}`);
   } catch (caught) {
     feedback.error(caught, 'Could not retry the job');
+    throw caught;
   }
 }
 
@@ -80,6 +84,7 @@ async function retryAll() {
     );
   } catch (caught) {
     feedback.error(caught, 'Bulk retry failed');
+    throw caught;
   }
 }
 
@@ -89,12 +94,13 @@ async function purge(job) {
     text: `${job.job_type} for ${job.job_id} will be deleted permanently. The job is not re-run.`,
     confirmLabel: 'Purge',
   });
-  if (!confirmed) return;
+  if (!confirmed) return 'skip';
   try {
     await store.purge(job);
     feedback.success('Dead letter purged', job.job_id);
   } catch (caught) {
     feedback.error(caught, 'Could not purge the dead letter');
+    throw caught;
   }
 }
 </script>
@@ -108,16 +114,15 @@ async function purge(job) {
           Jobs that used every retry. Inspect the payload, retry once the cause is fixed, or purge.
         </p>
       </div>
-      <button
+      <MorphButton
         v-if="auth.isAdmin"
-        type="button"
-        class="btn btn--secondary"
+        variant="secondary"
+        icon="refresh"
+        :label="`Retry pending on this page (${pendingOnPage})`"
+        done-label="Retries queued"
         :disabled="store.bulkRunning || pendingOnPage === 0"
-        @click="retryAll"
-      >
-        <AppIcon name="refresh" />
-        Retry pending on this page ({{ pendingOnPage }})
-      </button>
+        :run="retryAll"
+      />
     </header>
 
     <template v-if="auth.isAdmin">
@@ -140,13 +145,14 @@ async function purge(job) {
         :rows="store.rows"
         :loading="store.loading"
         :sort="tableSort"
+        :view-key="`${store.filters.status}|${store.meta.page}|${tableSort}`"
         caption="Failed jobs in the dead letter queue"
         @sort="toggleSort"
       >
         <tr
           v-for="(job, index) in store.rows"
           :key="job.id"
-          :style="{ '--i': Math.min(index, 6) }"
+          :style="stagger(index)"
         >
           <td class="cell-code" data-label="Job">
             <span class="mid" :title="job.job_id">
@@ -177,25 +183,23 @@ async function purge(job) {
               >
                 Inspect
               </button>
-              <button
+              <MorphButton
                 v-if="job.status === 'pending'"
-                type="button"
-                class="btn btn--secondary"
-                :disabled="store.busyId === job.id"
+                variant="secondary"
+                label="Retry"
+                done-label="Queued"
                 :aria-label="`Retry job ${job.job_id}`"
-                @click="retry(job)"
-              >
-                Retry
-              </button>
-              <button
-                type="button"
-                class="btn btn--ghost"
                 :disabled="store.busyId === job.id"
+                :run="() => retry(job)"
+              />
+              <MorphButton
+                variant="ghost"
+                icon="trash"
+                done-label="Purged"
                 :aria-label="`Purge job ${job.job_id}`"
-                @click="purge(job)"
-              >
-                <AppIcon name="trash" />
-              </button>
+                :disabled="store.busyId === job.id"
+                :run="() => purge(job)"
+              />
             </div>
           </td>
         </tr>
@@ -212,7 +216,8 @@ async function purge(job) {
         <template #footer>
           <div v-if="store.meta.total" class="pagination">
             <p class="muted">
-              Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}
+              Showing {{ store.rows.length }} of
+              <RollingNumber :value="store.meta.total" description="dead letters in total" />
             </p>
             <div class="row">
               <button

@@ -1,13 +1,16 @@
 <script setup>
 import BaseDialog from './BaseDialog.vue';
+import MorphButton from './MorphButton.vue';
 import { formatDateTime } from '../format.js';
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   detail: { type: Object, default: null },
   loading: { type: Boolean, default: false },
+  /** Sends the reset mail; a rejection shows the button's error state. */
+  onReset: { type: Function, required: true },
 });
-const emit = defineEmits(['close', 'reset']);
+const emit = defineEmits(['close']);
 
 const STATUS_LABEL = {
   pending: 'Pending',
@@ -86,14 +89,14 @@ function describe(entry) {
     </template>
 
     <template #footer>
-      <button
-        type="button"
-        class="btn btn--secondary"
-        :disabled="!detail || loading"
-        @click="emit('reset', detail)"
-      >
-        Send password reset
-      </button>
+      <MorphButton
+        variant="secondary"
+        label="Send password reset"
+        busy-label="Sending…"
+        done-label="Reset link sent"
+        :disabled="!props.detail || loading"
+        :run="() => props.onReset(props.detail)"
+      />
       <button type="button" class="btn btn--ghost" @click="emit('close')">Close</button>
     </template>
   </BaseDialog>

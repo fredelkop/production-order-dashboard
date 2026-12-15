@@ -6,6 +6,7 @@ import { useAuthStore } from './stores/auth.js';
 import { setSessionExpiredHandler } from './api/client.js';
 import './styles/tokens.css';
 import './styles/main.css';
+import './styles/motion.css';
 import './styles/auth.css';
 
 const app = createApp(App);

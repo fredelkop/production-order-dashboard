@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AuthLayout from '../components/AuthLayout.vue';
 import GoogleButton from '../components/GoogleButton.vue';
+import MorphButton from '../components/MorphButton.vue';
 import PasswordField from '../components/PasswordField.vue';
 import PasswordMeter from '../components/PasswordMeter.vue';
 import RoleChoice from '../components/RoleChoice.vue';
@@ -50,6 +51,7 @@ const formError = ref('');
 const googleTicket = ref('');
 const googleRole = ref('');
 const googleError = ref('');
+const submitButton = ref(null);
 
 async function submit() {
   formError.value = '';
@@ -58,7 +60,7 @@ async function submit() {
   if (fields.includes(false) || roleError.value) {
     await nextTick();
     (document.querySelector('[aria-invalid="true"]') ?? document.querySelector('.role-card input'))?.focus();
-    return;
+    return false;
   }
 
   const result = await auth.register({
@@ -73,6 +75,7 @@ async function submit() {
   if (result.ok) return router.push({ name: 'awaiting-confirmation' });
   formError.value = result.error?.message ?? 'Registration failed. Try again.';
   if (result.error?.status === 429) countdown.start(result.error.retryAfter || 60);
+  return false;
 }
 
 async function onGoogle({ credential, nonce }) {
@@ -117,7 +120,7 @@ async function completeGoogle() {
       <p v-if="googleError" class="form__error" role="alert">{{ googleError }}</p>
       <p v-if="googleConfigured" class="auth-divider">or register with email</p>
 
-      <form class="auth-card__form" novalidate @submit.prevent="submit">
+      <form class="auth-card__form" novalidate @submit.prevent="submitButton?.fire($event)">
         <!-- Bots fill every field they find; people never see this one. -->
         <div class="hp-field" aria-hidden="true">
           <label for="register-website">Website</label>
@@ -179,13 +182,15 @@ async function completeGoogle() {
           Too many attempts. Try again in {{ countdown.label.value }}.
         </p>
 
-        <button
-          type="submit"
-          class="btn btn--primary auth-card__submit"
+        <MorphButton
+          ref="submitButton"
+          class="auth-card__submit"
+          label="Request an account"
+          busy-label="Sending…"
+          done-label="Request sent"
+          :run="submit"
           :disabled="auth.busy || countdown.active.value"
-        >
-          Request an account
-        </button>
+        />
       </form>
     </template>
 

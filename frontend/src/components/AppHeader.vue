@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import AppIcon from './AppIcon.vue';
 import BaseDialog from './BaseDialog.vue';
+import RollingNumber from './RollingNumber.vue';
 import { useAuthStore } from '../stores/auth.js';
+import { useNotificationStore } from '../stores/notifications.js';
 import { useUiStore } from '../stores/ui.js';
 import { useUserStore } from '../stores/users.js';
 
@@ -11,6 +13,7 @@ const emit = defineEmits(['open-notifications', 'sign-out']);
 
 const route = useRoute();
 const auth = useAuthStore();
+const notifications = useNotificationStore();
 const ui = useUiStore();
 const users = useUserStore();
 const menuOpen = ref(false);
@@ -71,7 +74,9 @@ const healthDetail = computed(() => {
           :aria-current="route.path === item.to ? 'page' : null"
         >
           {{ item.label }}
-          <span v-if="item.count" class="nav-link__count" aria-hidden="true">{{ item.count }}</span>
+          <span v-if="item.count" class="nav-link__count" aria-hidden="true">
+            <RollingNumber :value="item.count" />
+          </span>
           <span v-if="item.count" class="visually-hidden">, {{ item.count }} pending</span>
         </RouterLink>
       </nav>
@@ -105,13 +110,13 @@ const healthDetail = computed(() => {
         <button
           type="button"
           class="icon-btn"
-          :aria-label="`Notifications${ui.unreadCount ? `, ${ui.unreadCount} unread` : ''}`"
+          :aria-label="`Notifications${notifications.unreadCount ? `, ${notifications.unreadCount} unread` : ''}`"
           @click="emit('open-notifications')"
         >
           <AppIcon name="bell" />
-          <span v-if="ui.unreadCount" class="icon-btn__count" aria-hidden="true">{{
-            ui.unreadCount
-          }}</span>
+          <span v-if="notifications.unreadCount" class="icon-btn__count" aria-hidden="true">
+            <RollingNumber :value="notifications.unreadCount" />
+          </span>
         </button>
 
         <button
@@ -137,20 +142,15 @@ const healthDetail = computed(() => {
         :aria-current="route.path === item.to ? 'page' : null"
       >
         <span>{{ item.label }}</span>
-        <span v-if="item.count" class="nav-link__count" aria-hidden="true">{{ item.count }}</span>
+        <span v-if="item.count" class="nav-link__count" aria-hidden="true">
+          <RollingNumber :value="item.count" />
+        </span>
       </RouterLink>
     </nav>
     <div class="menu-drawer__account">
       <p class="menu-drawer__name">{{ auth.user?.name }}</p>
       <span class="badge badge--role">{{ auth.user?.role }}</span>
-      <button
-        type="button"
-        class="btn btn--secondary"
-        @click="
-          menuOpen = false;
-          emit('sign-out');
-        "
-      >
+      <button type="button" class="btn btn--secondary" @click="menuOpen = false; emit('sign-out')">
         <AppIcon name="logout" />
         Sign out
       </button>

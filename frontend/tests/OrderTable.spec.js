@@ -120,7 +120,15 @@ describe('OrderTable', () => {
   it('emits clone with the order for a writer', async () => {
     const wrapper = mountTable();
     await wrapper.find('button[aria-label="Clone order PO-000002"]').trigger('click');
-    expect(wrapper.emitted('clone')[0]).toEqual([orders[1]]);
+    const [cloned] = wrapper.emitted('clone')[0];
+    expect(cloned).toEqual(orders[1]);
+  });
+
+  it('emits delete with the order for an admin', async () => {
+    const wrapper = mountTable({ canDelete: true });
+    await wrapper.find('button[aria-label="Delete order PO-000001"]').trigger('click');
+    const [deleted] = wrapper.emitted('delete')[0];
+    expect(deleted).toEqual(orders[0]);
   });
 
   it('shows skeleton rows while loading and an empty state when there are no rows', () => {

@@ -1,4 +1,5 @@
 import Swal from 'sweetalert2';
+import { morphFrom } from './useMorphModal.js';
 
 /** Native `<dialog>` fallback when SweetAlert2 cannot render (no DOM chrome, restricted webview). */
 function dialogFallback({ title, text, confirmLabel }) {
@@ -53,8 +54,23 @@ function dialogFallback({ title, text, confirmLabel }) {
   });
 }
 
+/**
+ * Same motion as MorphButton: the label becomes a spinner, the spinner becomes a check, and the
+ * popup fades and scales out. The popup grows out of the trigger when one is given.
+ */
+const CONFIRM_MORPH = {
+  showLoaderOnConfirm: true,
+  preConfirm: async () => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const button = Swal.getConfirmButton();
+    button?.classList.add('confirm-done');
+    await new Promise((resolve) => setTimeout(resolve, 360));
+    return true;
+  },
+};
+
 /** Destructive confirm. SweetAlert2 first, accessible `<dialog>` when it is unavailable. */
-export async function confirmDestructive({ title, text, confirmLabel = 'Delete' }) {
+export async function confirmDestructive({ title, text, confirmLabel = 'Delete', trigger = null }) {
   try {
     const result = await Swal.fire({
       title,
@@ -65,6 +81,10 @@ export async function confirmDestructive({ title, text, confirmLabel = 'Delete' 
       cancelButtonText: 'Cancel',
       reverseButtons: true,
       focusCancel: true,
+      showClass: { popup: 'morph-open', backdrop: 'morph-backdrop' },
+      hideClass: { popup: 'morph-exit', backdrop: 'morph-backdrop-exit' },
+      didOpen: (popup) => morphFrom(trigger, popup),
+      ...CONFIRM_MORPH,
     });
     return result.isConfirmed;
   } catch {

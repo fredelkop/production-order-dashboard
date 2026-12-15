@@ -1,12 +1,15 @@
 <script setup>
 import { nextTick, reactive, ref, watch } from 'vue';
-import AppIcon from '../components/AppIcon.vue';
 import BaseDialog from '../components/BaseDialog.vue';
 import DataTable from '../components/DataTable.vue';
+import MorphButton from '../components/MorphButton.vue';
+import RollingNumber from '../components/RollingNumber.vue';
 import { useAuthStore } from '../stores/auth.js';
 import { useManagementStore } from '../stores/management.js';
 import { useDebounce } from '../composables/useDebounce.js';
 import { useFeedback } from '../composables/useFeedback.js';
+import { useMorphModal } from '../composables/useMorphModal.js';
+import { useStagger } from '../composables/useStagger.js';
 import { useTableSort } from '../composables/useTableSort.js';
 import { confirmDestructive } from '../composables/useConfirm.js';
 import { formatNumber } from '../format.js';
@@ -15,6 +18,8 @@ const auth = useAuthStore();
 const store = useManagementStore();
 const feedback = useFeedback();
 const debounce = useDebounce(250);
+const stagger = useStagger();
+const { trigger: dialogTrigger, openWith } = useMorphModal();
 
 const COLUMNS = [
   { key: 'code', label: 'Code', field: 'code', class: 'cell-code' },
@@ -36,6 +41,7 @@ const dialogOpen = ref(false);
 const editingId = ref(null);
 const form = reactive({ code: '', name: '', site: '', dailyCapacity: '', active: true });
 const errors = reactive({ code: '', name: '', site: '', dailyCapacity: '' });
+const submitButton = ref(null);
 
 const codeInput = ref(null);
 const nameInput = ref(null);
@@ -65,7 +71,8 @@ function clearErrors() {
   });
 }
 
-function openCreate() {
+function openCreate(event) {
+  openWith(event);
   clearErrors();
   editingId.value = null;
   Object.assign(form, { code: '', name: '', site: '', dailyCapacity: '', active: true });
@@ -73,7 +80,8 @@ function openCreate() {
   nextTick(() => codeInput.value?.focus());
 }
 
-function openEdit(row) {
+function openEdit(row, event) {
+  openWith(event);
   clearErrors();
   editingId.value = row.id;
   Object.assign(form, {
@@ -107,7 +115,7 @@ async function submit() {
   if (!validate()) {
     await nextTick();
     fields.find((field) => errors[field.key])?.input.value?.focus();
-    return;
+    return false;
   }
   try {
     await store.save({
@@ -122,6 +130,7 @@ async function submit() {
     feedback.success(editingId.value ? 'Item updated' : 'Item created', form.name.trim());
   } catch (caught) {
     feedback.error(caught, 'Could not save the item record');
+    throw caught;
   }
 }
 
@@ -131,12 +140,13 @@ async function remove(row) {
     text: `${row.name} (${row.code}) will be removed. Orders are not affected.`,
     confirmLabel: 'Delete',
   });
-  if (!confirmed) return;
+  if (!confirmed) return 'skip';
   try {
     await store.remove(row.id);
     feedback.success('Item deleted', row.name);
   } catch (caught) {
     feedback.error(caught, 'Could not delete the item record');
+    throw caught;
   }
 }
 </script>
@@ -150,10 +160,7 @@ async function remove(row) {
           Production lines and sites, with the daily capacity the planner uses.
         </p>
       </div>
-      <button v-if="auth.canWrite" type="button" class="btn btn--primary" @click="openCreate">
-        <AppIcon name="plus" />
-        New item
-      </button>
+      <MorphButton v-if="auth.canWrite" label="New item" icon="plus" @click="openCreate" />
     </header>
 
     <div class="toolbar">
@@ -189,13 +196,14 @@ async function remove(row) {
       :rows="store.rows"
       :loading="store.loading"
       :sort="tableSort"
+      :view-key="`${store.filters.active}|${store.filters.q}|${store.meta.page}|${tableSort}`"
       caption="Item records"
       @sort="toggleSort"
     >
       <tr
         v-for="(row, index) in store.rows"
         :key="row.id"
-        :style="{ '--i': Math.min(index, 6) }"
+        :style="stagger(index)"
       >
         <td class="cell-code" data-label="Code">{{ row.code }}</td>
         <td data-label="Name">
@@ -212,22 +220,19 @@ async function remove(row) {
         </td>
         <td class="cell-actions" data-label="Actions">
           <div v-if="auth.canWrite" class="row-actions">
-            <button
-              type="button"
-              class="btn btn--secondary"
+            <MorphButton
+              variant="secondary"
+              label="Edit"
               :aria-label="`Edit ${row.name}`"
-              @click="openEdit(row)"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              class="btn btn--ghost"
+              @click="openEdit(row, $event)"
+            />
+            <MorphButton
+              variant="ghost"
+              icon="trash"
+              done-label="Item deleted"
               :aria-label="`Delete ${row.name}`"
-              @click="remove(row)"
-            >
-              <AppIcon name="trash" />
-            </button>
+              :run="() => remove(row)"
+            />
           </div>
           <span v-else class="subtle">Read only</span>
         </td>
@@ -246,7 +251,8 @@ async function remove(row) {
       <template #footer>
         <div v-if="store.meta.total" class="pagination">
           <p class="muted">
-            Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}
+            Showing {{ store.rows.length }} of
+            <RollingNumber :value="store.meta.total" description="items in total" />
           </p>
           <div class="row">
             <button
@@ -277,10 +283,11 @@ async function remove(row) {
 
     <BaseDialog
       :open="dialogOpen"
+      :trigger="dialogTrigger"
       :title="editingId ? 'Edit item' : 'New item'"
       @close="dialogOpen = false"
     >
-      <form class="form" novalidate @submit.prevent="submit">
+      <form class="form" novalidate @submit.prevent="submitButton?.fire($event)">
         <div class="form__grid">
           <div class="field">
             <label class="field__label" for="management-code">Code</label>
@@ -370,9 +377,12 @@ async function remove(row) {
         </div>
 
         <div class="form__actions">
-          <button type="submit" class="btn btn--primary" :disabled="store.saving">
-            {{ store.saving ? 'Saving…' : 'Save item' }}
-          </button>
+          <MorphButton
+            ref="submitButton"
+            :label="editingId ? 'Save item' : 'Create item'"
+            :done-label="editingId ? 'Saved' : 'Item created'"
+            :run="submit"
+          />
           <button type="button" class="btn btn--ghost" @click="dialogOpen = false">Cancel</button>
         </div>
       </form>

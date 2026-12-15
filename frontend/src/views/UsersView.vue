@@ -1,20 +1,25 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import AppIcon from '../components/AppIcon.vue';
 import BaseDialog from '../components/BaseDialog.vue';
 import DataTable from '../components/DataTable.vue';
+import MorphButton from '../components/MorphButton.vue';
+import RollingNumber from '../components/RollingNumber.vue';
 import UserDetailDialog from '../components/UserDetailDialog.vue';
 import UserFormDialog from '../components/UserFormDialog.vue';
 import { useUserStore } from '../stores/users.js';
 import { useDebounce } from '../composables/useDebounce.js';
 import { useFeedback } from '../composables/useFeedback.js';
+import { useMorphModal } from '../composables/useMorphModal.js';
+import { useStagger } from '../composables/useStagger.js';
 import { useTableSort } from '../composables/useTableSort.js';
 import { confirmDestructive } from '../composables/useConfirm.js';
-import { formatDateTime, formatNumber } from '../format.js';
+import { formatDateTime } from '../format.js';
 
 const store = useUserStore();
 const feedback = useFeedback();
 const debounce = useDebounce(250);
+const stagger = useStagger();
+const { trigger: dialogTrigger, openWith } = useMorphModal();
 
 const COLUMNS = [
   { key: 'select', label: '', class: 'cell-select' },
@@ -112,11 +117,12 @@ async function run(user, body, done) {
     } else {
       feedback.error(caught, `Could not update ${user.name}`);
     }
+    throw caught;
   }
 }
 
 async function approve(user) {
-  if (!(await confirmAdmin(user.role, user.name))) return;
+  if (!(await confirmAdmin(user.role, user.name))) return 'skip';
   await run(user, { status: 'approved', role: user.role }, 'Account approved');
 }
 
@@ -153,6 +159,7 @@ async function bulkApprove() {
   selected.value = [];
   if (failed) feedback.error({ message: `${failed} of ${users.length} could not be approved` }, 'Bulk approve partly failed');
   else feedback.success(`${users.length} accounts approved`);
+  return !failed;
 }
 
 function bulkReject() {
@@ -166,7 +173,7 @@ async function submitReject() {
   const reason = rejectReason.value.trim();
   if (reason.length < 3) {
     rejectError.value = 'Give a reason of at least 3 characters.';
-    return;
+    return false;
   }
   const targets = store.rows.filter((user) => rejectIds.value.includes(user.id));
   const results = await Promise.allSettled(
@@ -179,21 +186,24 @@ async function submitReject() {
   selected.value = [];
   if (failed) feedback.error({ message: `${failed} of ${targets.length} could not be rejected` }, 'Bulk reject partly failed');
   else feedback.success(`${targets.length} account${targets.length === 1 ? '' : 's'} rejected`);
+  return !failed;
 }
 
-function openCreate() {
+function openCreate(event) {
+  openWith(event);
   editing.value = null;
   formOpen.value = true;
 }
 
-function openEdit(user) {
+function openEdit(user, event) {
+  openWith(event);
   editing.value = user;
   formOpen.value = true;
 }
 
 async function submitForm(payload) {
   const grantingAdmin = payload.role === 'Admin' && editing.value?.role !== 'Admin';
-  if (grantingAdmin && !(await confirmAdmin('Admin', payload.name))) return;
+  if (grantingAdmin && !(await confirmAdmin('Admin', payload.name))) return 'skip';
   try {
     if (payload.id) {
       await store.updateUser(payload.id, {
@@ -216,6 +226,7 @@ async function submitForm(payload) {
     formOpen.value = false;
   } catch (caught) {
     feedback.error(caught, 'Could not save the user');
+    throw caught;
   }
 }
 
@@ -225,13 +236,14 @@ async function remove(user) {
     text: `${user.name} (${user.email}) and their sessions will be removed permanently. The audit trail is kept.`,
     confirmLabel: 'Delete user',
   });
-  if (!confirmed) return;
+  if (!confirmed) return 'skip';
   try {
     await store.removeUser(user.id);
     feedback.success('User deleted', user.email);
   } catch (caught) {
     if (caught.status === 409) store.fetchUsers();
     feedback.error(caught, 'Could not delete the user');
+    throw caught;
   }
 }
 
@@ -254,6 +266,7 @@ async function sendReset(user) {
     feedback.success('Reset link sent', user.email);
   } catch (caught) {
     feedback.error(caught, 'Could not send the reset link');
+    throw caught;
   }
 }
 </script>
@@ -267,10 +280,7 @@ async function sendReset(user) {
           Approve new accounts, set roles and revoke access. A change takes effect immediately.
         </p>
       </div>
-      <button type="button" class="btn btn--primary" @click="openCreate">
-        <AppIcon name="plus" />
-        New user
-      </button>
+      <MorphButton label="New user" icon="plus" @click="openCreate" />
     </header>
 
     <div class="toolbar">
@@ -314,7 +324,7 @@ async function sendReset(user) {
           <span>
             {{ tab.label }}
             <span v-if="tab.value === 'pending' && store.pendingCount" class="tab__count">
-              {{ store.pendingCount }}
+              <RollingNumber :value="store.pendingCount" />
             </span>
           </span>
         </button>
@@ -322,8 +332,8 @@ async function sendReset(user) {
 
       <div v-if="pendingSelected.length" class="bulk-bar" role="group" aria-label="Bulk actions">
         <span class="muted">{{ pendingSelected.length }} selected</span>
-        <button type="button" class="btn btn--secondary" @click="bulkApprove">Approve selected</button>
-        <button type="button" class="btn btn--secondary" @click="bulkReject">Reject selected</button>
+        <MorphButton variant="secondary" label="Approve selected" :run="bulkApprove" />
+        <MorphButton variant="secondary" label="Reject selected" @click="bulkReject" />
       </div>
     </div>
 
@@ -334,10 +344,11 @@ async function sendReset(user) {
       :rows="store.rows"
       :loading="store.loading"
       :sort="tableSort"
+      :view-key="`${store.filters.status}|${store.filters.role}|${store.filters.q}|${store.meta.page}|${tableSort}`"
       caption="User accounts"
       @sort="toggleSort"
     >
-      <tr v-for="(user, index) in store.rows" :key="user.id" :style="{ '--i': Math.min(index, 6) }">
+      <tr v-for="(user, index) in store.rows" :key="user.id" :style="stagger(index)">
         <td class="cell-select" :class="{ 'cell-select--empty': user.status !== 'pending' }" data-label="Select">
           <input
             v-if="user.status === 'pending'"
@@ -363,63 +374,55 @@ async function sendReset(user) {
         </td>
         <td class="cell-actions" data-label="Actions">
           <div class="row-actions">
-            <button
+            <MorphButton
               v-if="user.status === 'pending'"
-              type="button"
-              class="btn btn--secondary"
-              :disabled="store.busyId === user.id"
+              variant="secondary"
+              label="Approve"
+              done-label="Approved"
               :aria-label="`Approve ${user.name}`"
-              @click="approve(user)"
-            >
-              Approve
-            </button>
-            <button
+              :disabled="store.busyId === user.id"
+              :run="() => approve(user)"
+            />
+            <MorphButton
               v-if="user.status === 'pending'"
-              type="button"
-              class="btn btn--secondary"
-              :disabled="store.busyId === user.id"
+              variant="secondary"
+              label="Reject"
               :aria-label="`Reject ${user.name}`"
+              :disabled="store.busyId === user.id"
               @click="rejectOne(user)"
-            >
-              Reject
-            </button>
-            <button
+            />
+            <MorphButton
               v-if="user.status === 'approved'"
-              type="button"
-              class="btn btn--secondary"
-              :disabled="store.busyId === user.id"
+              variant="secondary"
+              label="Suspend"
+              done-label="Suspended"
               :aria-label="`Suspend ${user.name}`"
-              @click="suspend(user)"
-            >
-              Suspend
-            </button>
-            <button
+              :disabled="store.busyId === user.id"
+              :run="() => suspend(user)"
+            />
+            <MorphButton
               v-if="user.status === 'suspended' || user.status === 'rejected'"
-              type="button"
-              class="btn btn--secondary"
-              :disabled="store.busyId === user.id"
+              variant="secondary"
+              label="Reactivate"
+              done-label="Reactivated"
               :aria-label="`Reactivate ${user.name}`"
-              @click="reactivate(user)"
-            >
-              Reactivate
-            </button>
-            <button
-              type="button"
-              class="btn btn--secondary"
-              :aria-label="`Edit ${user.name}`"
-              @click="openEdit(user)"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              class="btn btn--ghost"
               :disabled="store.busyId === user.id"
+              :run="() => reactivate(user)"
+            />
+            <MorphButton
+              variant="secondary"
+              label="Edit"
+              :aria-label="`Edit ${user.name}`"
+              @click="openEdit(user, $event)"
+            />
+            <MorphButton
+              variant="ghost"
+              icon="trash"
+              done-label="User deleted"
               :aria-label="`Delete ${user.name}`"
-              @click="remove(user)"
-            >
-              <AppIcon name="trash" />
-            </button>
+              :disabled="store.busyId === user.id"
+              :run="() => remove(user)"
+            />
           </div>
         </td>
       </tr>
@@ -434,7 +437,8 @@ async function sendReset(user) {
       <template #footer>
         <div v-if="store.rows.length" class="pagination">
           <p class="muted">
-            Showing {{ store.rows.length }} of {{ formatNumber(store.meta.total) }}
+            Showing {{ store.rows.length }} of
+            <RollingNumber :value="store.meta.total" description="accounts in total" />
             <template v-if="pendingSelected.length"> · {{ pendingSelected.length }} selected</template>
           </p>
           <div class="row">
@@ -467,17 +471,17 @@ async function sendReset(user) {
     <UserFormDialog
       :open="formOpen"
       :user="editing"
-      :pending="store.saving"
+      :trigger="dialogTrigger"
+      :on-submit="submitForm"
       @close="formOpen = false"
-      @submit="submitForm"
     />
 
     <UserDetailDialog
       :open="detailOpen"
       :detail="detail"
       :loading="detailLoading"
+      :on-reset="sendReset"
       @close="detailOpen = false"
-      @reset="sendReset"
     />
 
     <BaseDialog :open="rejectOpen" title="Reject the account" @close="rejectOpen = false">
@@ -501,7 +505,7 @@ async function sendReset(user) {
         </p>
       </div>
       <template #footer>
-        <button type="button" class="btn btn--danger" @click="submitReject">Reject</button>
+        <MorphButton variant="danger" label="Reject" done-label="Rejected" :run="submitReject" />
         <button type="button" class="btn btn--ghost" @click="rejectOpen = false">Cancel</button>
       </template>
     </BaseDialog>

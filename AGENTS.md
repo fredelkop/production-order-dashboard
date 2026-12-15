@@ -21,6 +21,7 @@ Keep this persona in every session. Judge every decision by a 10-year production
 | 5 Verify & review | `05-verify-review.md` | `review-animations`, `improve-animations`, `antislop`, `antislop-human`, `antislop-ui` |
 | 6 Docs | `06-docs-readme.md` | `antislop-copywriting`, `antislop-human` |
 | 7 Final audit | `07-final-audit.md` | `antislop`, `antislop-human` |
+| 8A–8H Auth, admin, polish | `08-auth-admin-polish.md` (use the sub-session table in section 11) | per sub-session: 8A/8B `antislop-code`; 8C/8D the 8 design skills; 8E the 6 motion skills + `improve-animations`; 8F review skills; 8G `antislop-copywriting`, `antislop-human`; 8H `antislop`, `antislop-human` |
 
 In 4a, first distil the skills into `docs/DESIGN-RULES.md` if it is not yet filled; later sessions read that file instead of the full skills.
 
@@ -58,3 +59,9 @@ In 4a, first distil the skills into `docs/DESIGN-RULES.md` if it is not yet fill
 ## Ponytail
 Run at `lite`. Ponytail trims code inside the architecture; it never removes spec'd layers, P0/P1 features, tests, validation, a11y, or docs.
 If Ponytail and docs/spec disagree, docs/spec wins. Use `/ponytail off` for Phases 4b and 6.
+
+## Phase 8 notes
+- `docs/spec/08-auth-admin-polish.md` supersedes earlier specs where they conflict (section 1 of that file): real login replaces the demo login, springs are exempt from the 300ms cap, stagger is 40ms capped at 12.
+- Never commit secrets. Google, reCAPTCHA and SMTP keys come from env; the owner creates them (section 9 of the Phase 8 file).
+- Update the root `.gitignore` file to exclude all relevant non-source files.
+- Ponytail, if installed, stays at `lite` and may not remove anything the Phase 8 file requires.

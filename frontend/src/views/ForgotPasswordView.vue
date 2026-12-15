@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import AuthLayout from '../components/AuthLayout.vue';
+import MorphButton from '../components/MorphButton.vue';
 import { api } from '../api/client.js';
 import { emailError } from '../auth/passwordRules.js';
 import { recaptchaToken } from '../auth/providers.js';
@@ -13,13 +14,14 @@ const sent = ref(false);
 const busy = ref(false);
 const formError = ref('');
 const countdown = useCountdown();
+const submitButton = ref(null);
 
 async function submit() {
   formError.value = '';
   if (!field.validate()) {
     await nextTick();
     document.querySelector('[aria-invalid="true"]')?.focus();
-    return;
+    return false;
   }
 
   busy.value = true;
@@ -32,6 +34,7 @@ async function submit() {
   } catch (caught) {
     formError.value = caught.message;
     if (caught.status === 429) countdown.start(caught.retryAfter || 60);
+    return false;
   } finally {
     busy.value = false;
   }
@@ -57,7 +60,7 @@ async function submit() {
       <RouterLink class="btn btn--secondary" to="/login">Back to sign in</RouterLink>
     </div>
 
-    <form v-else class="auth-card__form" novalidate @submit.prevent="submit">
+    <form v-else class="auth-card__form" novalidate @submit.prevent="submitButton?.fire($event)">
       <div class="field">
         <label class="field__label" for="forgot-email">Email</label>
         <input
@@ -84,13 +87,15 @@ async function submit() {
         Too many attempts. Try again in {{ countdown.label.value }}.
       </p>
 
-      <button
-        type="submit"
-        class="btn btn--primary auth-card__submit"
+      <MorphButton
+        ref="submitButton"
+        class="auth-card__submit"
+        label="Send the link"
+        busy-label="Sending…"
+        done-label="Link sent"
+        :run="submit"
         :disabled="busy || countdown.active.value"
-      >
-        {{ busy ? 'Sending…' : 'Send the link' }}
-      </button>
+      />
     </form>
 
     <p class="auth-card__alt">

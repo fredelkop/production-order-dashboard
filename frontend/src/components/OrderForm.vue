@@ -1,13 +1,15 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
+import MorphButton from './MorphButton.vue';
 
 const props = defineProps({
   initial: { type: Object, default: null },
-  pending: { type: Boolean, default: false },
+  /** Returns a promise; a rejection is what makes the button show its error state. */
+  onSubmit: { type: Function, required: true },
   submitLabel: { type: String, default: 'Create order' },
 });
-const emit = defineEmits(['submit', 'cancel']);
+const emit = defineEmits(['cancel']);
 
 const form = reactive({ productName: '', quantity: '', dueDate: '' });
 const errors = reactive({ productName: '', quantity: '', dueDate: '' });
@@ -16,6 +18,7 @@ const touched = reactive({ productName: false, quantity: false, dueDate: false }
 const productInput = ref(null);
 const quantityInput = ref(null);
 const dueInput = ref(null);
+const submitButton = ref(null);
 
 const fields = [
   { key: 'productName', input: productInput },
@@ -85,24 +88,22 @@ const formValid = computed(() =>
   ['productName', 'quantity', 'dueDate'].every((key) => !fieldError(key)),
 );
 
-async function onSubmit() {
+async function submit() {
   if (!validate()) {
     await nextTick();
     fields.find((field) => errors[field.key])?.input.value?.focus();
-    return;
+    throw new Error('Check the highlighted fields first.');
   }
-  emit('submit', {
+  return props.onSubmit({
     productName: form.productName.trim(),
     quantity: Number(form.quantity),
     dueDate: form.dueDate,
   });
 }
-
-const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submitLabel));
 </script>
 
 <template>
-  <form class="form" novalidate @submit.prevent="onSubmit">
+  <form class="form" novalidate @submit.prevent="submitButton?.fire($event)">
     <div class="form__grid">
       <div class="field">
         <label class="field__label" for="order-productName">Product name</label>
@@ -176,9 +177,7 @@ const computedLabel = computed(() => (props.pending ? 'Saving…' : props.submit
     </p>
 
     <div class="form__actions">
-      <button type="submit" class="btn btn--primary" :disabled="pending">
-        {{ computedLabel }}
-      </button>
+      <MorphButton ref="submitButton" :label="submitLabel" :run="submit" />
       <button type="button" class="btn btn--ghost" @click="emit('cancel')">Cancel</button>
     </div>
   </form>

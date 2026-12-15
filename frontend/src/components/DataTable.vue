@@ -10,6 +10,8 @@ const props = defineProps({
   sort: { type: String, default: '' },
   caption: { type: String, required: true },
   skeletonRows: { type: Number, default: 5 },
+  /** Changes when the filter, page or sort changes, so the entrance stagger replays. */
+  viewKey: { type: [String, Number], default: '' },
 });
 const emit = defineEmits(['sort']);
 
@@ -97,7 +99,9 @@ function onSelect(event) {
           </tr>
         </tbody>
         <tbody v-else>
-          <slot />
+          <TransitionGroup :key="viewKey" name="row">
+            <slot />
+          </TransitionGroup>
         </tbody>
       </table>
     </div>

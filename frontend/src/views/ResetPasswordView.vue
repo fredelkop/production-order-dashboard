@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AuthLayout from '../components/AuthLayout.vue';
+import MorphButton from '../components/MorphButton.vue';
 import PasswordField from '../components/PasswordField.vue';
 import PasswordMeter from '../components/PasswordMeter.vue';
 import { api } from '../api/client.js';
@@ -33,13 +34,14 @@ const {
 const busy = ref(false);
 const formError = ref('');
 const done = ref(false);
+const submitButton = ref(null);
 
 async function submit() {
   formError.value = '';
   if ([validatePassword(), validateConfirm()].includes(false)) {
     await nextTick();
     document.querySelector('[aria-invalid="true"]')?.focus();
-    return;
+    return false;
   }
 
   busy.value = true;
@@ -51,6 +53,7 @@ async function submit() {
       caught.code === 'RESET_INVALID'
         ? 'This reset link is invalid or has expired. Request a new one.'
         : caught.message;
+    return false;
   } finally {
     busy.value = false;
   }
@@ -76,7 +79,7 @@ async function submit() {
       <RouterLink class="btn btn--secondary" to="/forgot-password">Request a new link</RouterLink>
     </div>
 
-    <form v-else class="auth-card__form" novalidate @submit.prevent="submit">
+    <form v-else class="auth-card__form" novalidate @submit.prevent="submitButton?.fire($event)">
       <PasswordField
         id="reset-password"
         v-model="passwordValue"
@@ -99,9 +102,15 @@ async function submit() {
 
       <p v-if="formError" class="form__error" role="alert">{{ formError }}</p>
 
-      <button type="submit" class="btn btn--primary auth-card__submit" :disabled="busy">
-        {{ busy ? 'Saving…' : 'Save the new password' }}
-      </button>
+      <MorphButton
+        ref="submitButton"
+        class="auth-card__submit"
+        label="Save the new password"
+        busy-label="Saving…"
+        done-label="Password saved"
+        :run="submit"
+        :disabled="busy"
+      />
     </form>
   </AuthLayout>
 </template>

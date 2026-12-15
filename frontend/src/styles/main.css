@@ -1542,33 +1542,7 @@ svg {
   transform: scale(0.97);
 }
 
-/* Group entrances: KPI cards and the first rows of any table, 25ms apart, capped at 7. */
-.kpi-card,
-.empty {
-  animation: motion-rise var(--motion-ui) var(--ease-out) both;
-}
-
-.kpi-card {
-  animation-delay: calc(var(--i, 0) * 25ms);
-}
-
-.table tbody tr {
-  animation: motion-fade var(--motion-ui) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 25ms);
-}
-
-@keyframes motion-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@keyframes motion-fade {
-  from {
-    opacity: 0;
-  }
-}
+/* Group entrances are defined in motion.css: 40ms apart, capped at 12. */
 
 /* A status swap sweeps along a short arc; Completed adds a check that pops in. Both only
    run on a change, never on the row's own entrance. */

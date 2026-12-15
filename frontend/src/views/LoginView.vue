@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AuthLayout from '../components/AuthLayout.vue';
 import GoogleButton from '../components/GoogleButton.vue';
+import MorphButton from '../components/MorphButton.vue';
 import PasswordField from '../components/PasswordField.vue';
 import RoleChoice from '../components/RoleChoice.vue';
 import { useAuthStore } from '../stores/auth.js';
@@ -40,6 +41,7 @@ const phase = ref('idle');
 const formError = ref('');
 const googleTicket = ref('');
 const googleRole = ref('');
+const submitButton = ref(null);
 
 const reason = computed(() => String(route.query.reason ?? ''));
 const redirectTarget = computed(() => {
@@ -55,7 +57,7 @@ async function onSubmit() {
   if (!okEmail || !okPassword) {
     await nextTick();
     document.querySelector('[aria-invalid="true"]')?.focus();
-    return;
+    return false;
   }
 
   phase.value = 'leaving';
@@ -71,6 +73,7 @@ async function onSubmit() {
   if (result.pending) return router.replace({ name: 'awaiting-confirmation' });
   formError.value = result.error?.message ?? 'Sign-in failed. Try again.';
   if (result.error?.status === 429) countdown.start(result.error.retryAfter || 60);
+  return false;
 }
 
 async function onGoogle({ credential, nonce }) {
@@ -121,7 +124,7 @@ async function completeGoogle() {
       class="auth-card__form"
       :class="{ 'auth-leaving': phase === 'leaving' }"
       novalidate
-      @submit.prevent="onSubmit"
+      @submit.prevent="submitButton?.fire($event)"
     >
       <div class="field">
         <label class="field__label" for="login-email">Email</label>
@@ -160,13 +163,15 @@ async function completeGoogle() {
         Too many attempts. Try again in {{ countdown.label.value }}.
       </p>
 
-      <button
-        type="submit"
-        class="btn btn--primary auth-card__submit"
+      <MorphButton
+        ref="submitButton"
+        class="auth-card__submit"
+        label="Sign in"
+        busy-label="Signing in…"
+        done-label="Signed in"
+        :run="onSubmit"
         :disabled="auth.busy || countdown.active.value"
-      >
-        {{ phase === 'leaving' ? 'Signing in…' : 'Sign in' }}
-      </button>
+      />
     </form>
 
     <template v-if="!googleTicket">
