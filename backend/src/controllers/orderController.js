@@ -17,3 +17,11 @@ export function clone(req, res) {
 export function update(req, res) {
   ok(res, orderService.updateStatus(req.valid.params.id, req.valid.body, req.user));
 }
+
+export function remove(req, res) {
+  ok(res, orderService.deleteOrder(req.valid.params.id, req.valid.body));
+}
+
+export function restore(req, res) {
+  ok(res, orderService.restoreOrder(req.valid.params.id));
+}

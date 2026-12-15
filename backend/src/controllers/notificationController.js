@@ -2,11 +2,12 @@ import { ok } from '../envelope.js';
 import * as notificationService from '../services/notificationService.js';
 
 export function list(req, res) {
-  const { unread, page, limit } = req.valid.query;
+  const { unread, page, limit, sort } = req.valid.query;
   const { rows, total, totalPages } = notificationService.list(req.user.id, {
     unread: unread ?? false,
     page,
     limit,
+    sort,
   });
   ok(res, rows, {
     total,

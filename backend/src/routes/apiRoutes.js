@@ -6,7 +6,11 @@ import * as healthController from '../controllers/healthController.js';
 import * as managementController from '../controllers/managementController.js';
 import * as notificationController from '../controllers/notificationController.js';
 import * as orderController from '../controllers/orderController.js';
-import { authenticate, authenticatePending } from '../middleware/authMiddleware.js';
+import {
+  authenticate,
+  backgroundTraffic,
+  authenticatePending,
+} from '../middleware/authMiddleware.js';
 import { csrfProtection } from '../middleware/csrfMiddleware.js';
 import { idempotency } from '../middleware/idempotency.js';
 import {
@@ -16,6 +20,7 @@ import {
   loginLimiter,
   registerLimiter,
   resetLimiter,
+  tokenLimiter,
 } from '../middleware/rateLimiter.js';
 import { requireRole } from '../middleware/rbacMiddleware.js';
 import { validateRequest } from '../middleware/validateRequest.js';
@@ -68,10 +73,28 @@ export function apiRoutes() {
   );
   router.post('/auth/refresh', csrfProtection, authController.refresh);
   router.post('/auth/logout', csrfProtection, authController.logout);
+  router.post(
+    '/auth/token',
+    tokenLimiter,
+    loginLimiter,
+    validateRequest({ body: schemas.tokenLoginSchema }),
+    authController.token,
+  );
+  router.post(
+    '/auth/token/refresh',
+    tokenLimiter,
+    validateRequest({ body: schemas.tokenRefreshSchema }),
+    authController.tokenRefresh,
+  );
 
   // SSE cannot send an Authorization header, so the stream uses a single-use ticket instead.
-  router.post('/events/ticket', authenticate, eventController.issueTicket);
-  router.get('/events/stream', eventController.stream);
+  router.post('/events/ticket', backgroundTraffic, authenticate, eventController.issueTicket);
+  router.get('/events/stream', backgroundTraffic, eventController.stream);
+
+  // Registered before the blanket authenticate below so the marker is read in time. Background
+  // traffic must never keep an idle session alive.
+  router.use('/events/poll', backgroundTraffic);
+  router.use('/notifications', backgroundTraffic);
 
   router.use(authenticate);
 
@@ -126,6 +149,18 @@ export function apiRoutes() {
     '/orders/:id',
     validateRequest({ params: schemas.idParamSchema, body: schemas.updateOrderSchema }),
     orderController.update,
+  );
+  router.delete(
+    '/orders/:id',
+    requireRole(...WRITERS),
+    validateRequest({ params: schemas.idParamSchema, body: schemas.deleteOrderSchema }),
+    orderController.remove,
+  );
+  router.post(
+    '/orders/:id/restore',
+    requireRole(...WRITERS),
+    validateRequest({ params: schemas.idParamSchema }),
+    orderController.restore,
   );
 
   router.get(

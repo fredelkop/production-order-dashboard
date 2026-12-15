@@ -17,7 +17,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | T9 | Input validation (quantity positive integer, due date valid) | P0 | `middleware/validateRequest.js`, `services/orderService.js` | `backend/tests/orders.test.js` (400 cases) | verified |
 | T10 | SQLite storage | P0 | `config/db.js`, `migrations/001_init.sql`, `repositories/orderRepository.js` | `backend/tests/orders.test.js` (`:memory:`) | verified |
 | T11 | Error handling with status codes and messages | P0 | `middleware/errorHandler.js`, `config/env.js` | `backend/tests/orders.test.js` (404/409/500) | verified |
-| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js`, `securityAndResilience.test.js`, `chaos.test.js`, `auth.test.js`, `googleAndRecaptcha.test.js`, `notifications.test.js` | `npm test` at root (112 passing) | verified |
+| T12 | At least 2 backend unit tests | P0 | `backend/tests/orders.test.js`, `tests/priority.test.js`, `securityAndResilience.test.js`, `chaos.test.js`, `auth.test.js`, `googleAndRecaptcha.test.js`, `notifications.test.js`, `sessions.test.js`, `orderDeleteAndSort.test.js`, `seedAndCleanup.test.js` | `cd backend && npm test` (10 suites, 141 tests) | verified |
 | T13 | Frontend test (order list render) | P0 | `frontend/tests/OrderTable.spec.js`, `OrderForm.spec.js` | `npm test -w frontend` (2 files, 16 tests) | verified |
 | T14 | Testing strategy in docs | P0 | `README.md` (Testing strategy) | Phase 6 review; the suite table and commands are in `README.md` section 8 and `docs/ai-log/phase-6.md` | verified |
 | T15 | Scalability for thousands of orders | P0 | `repositories/orderRepository.js` (indexes, pagination), `README.md` | `docs/schema.sql` index review; `README.md` section 6 names the current limit and the keyset, PostgreSQL and replica next steps | verified |
@@ -28,7 +28,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | T20 | README: scalability approach and improvements | P0 | `README.md` | `README.md` section 6: indexes, pagination, stateless API, PostgreSQL, replicas, caching, partitioning, deploys and recovery | verified |
 | T21 | README: assumptions | P0 | `README.md` | `README.md` section 10: SQLite, demo users, timezone, status flow, priority formula, order codes | verified |
 | T22 | Stakeholder paragraph (80% automation) | P0 | `README.md` | `README.md` section 12; the 80% figure is stated as the company goal, not a measured result | verified |
-| T23 | Database schema and seed data | P0 | `docs/schema.sql`, `migrations/001_init.sql`, `migrations/002_security.sql`, `migrations/003_resilience.sql`, `migrations/004_auth_users.sql`, `config/seed.js` | `backend/tests/orders.test.js` (seed + non-test guard); `docs/schema.sql` regenerated from all four migrations | verified |
+| T23 | Database schema and seed data | P0 | `docs/schema.sql`, `migrations/001_init.sql`, `migrations/002_security.sql`, `migrations/003_resilience.sql`, `migrations/004_auth_users.sql`, `config/seed.js` | `seedAndCleanup.test.js` (14 orders, 5 Critical / 5 High / 4 Normal, all statuses, 6 managements, 12 notifications, 8 users, idempotent); `npm run db:reset` prints the same counts; `docs/schema.sql` regenerated from all four migrations | verified |
 | T24 | AI Usage Log (prompt, output, how used) | P0 | `README.md`, `docs/ai-log/phase-*.md` | `README.md` section 13 quotes each phase prompt verbatim, links the phase log and states what was hand-edited | verified |
 | T25 | Clean, modular, consistent code | P0 | whole repo (layer rule below) | `npm run lint` | verified |
 | T26 | Public repo, README link, live URL | P0 | `README.md` | README is in the repo; the public push and any live URL are user-owned. No URL is claimed | built (README); push and URL user-owned |
@@ -55,12 +55,12 @@ Status values: planned → built → verified. Evidence means a command that was
 | R8 | Phase 8: Google OAuth (latest) | P1 | `services/googleAuthService.js`, `controllers/authController.js`, `routes/apiRoutes.js` | `backend/tests/googleAndRecaptcha.test.js` (valid, nonce mismatch, unverified email, invalid token, role ticket single use, link-and-clear-password) | built (backend); button in 8C |
 | R9 | Phase 8: reCAPTCHA (latest) and rate limits on login, register, forgot | P1 | `services/recaptchaService.js`, `middleware/rateLimiter.js`, `infrastructure/rateLimitStore.js`, `infrastructure/loginThrottle.js` | `googleAndRecaptcha.test.js` (low score, wrong action, hostname, fail closed, disabled); `auth.test.js` (429 + Retry-After, progressive lockout) | built (backend); widget in 8C |
 | R10 | Phase 8: Email syazwanmarzuki7103@gmail.com wired in | P1 | `services/mailService.js`, `config/env.js` (`MAIL_FROM`, `ADMIN_BOOTSTRAP_EMAIL`), `.env.example` | `auth.test.js` reads the `.eml` outbox: registration to the bootstrap address, reset and password-changed mail | built (backend); SMTP keys are an owner step |
-| R11 | Phase 8: Role choice, Awaiting Confirmation page, admin-only approval | P1 | `services/authService.js` (pending token, status), `middleware/authMiddleware.js`, `config/seed.js` | `auth.test.js` (pending/rejected/suspended codes, `/auth/status`, role whitelist); `notifications.test.js` (admin registration notice) | built (registration backend); approval in 8B, page in 8C |
+| R11 | Phase 8: Role choice, Awaiting Confirmation page, admin-only approval | P1 | `services/authService.js` (pending token, status), `middleware/authMiddleware.js`, `config/seed.js` | `auth.test.js` (pending/rejected/suspended codes, `/auth/status`, role whitelist); `notifications.test.js` (admin registration notice) | built (registration backend); approval in 8D, page in 8C |
 | R12 | Phase 8: Full CRUD users page | P1 | | | planned |
 | R13 | Phase 8: Admin App Header | P1 | | | planned |
-| R14 | Phase 8: Approved accounts usable with curl | P1 | | | planned |
-| R15 | Phase 8: 30-minute idle timeout to auth page | P1 | | | planned |
-| R16 | Phase 8: Animated sorting on every table | P1 | | | planned |
+| R14 | Phase 8: Approved accounts usable with curl | P1 | `routes/apiRoutes.js` (`/auth/token`, `/auth/token/refresh`), `services/authService.js`, `middleware/rateLimiter.js`, `schemas.js` | `sessions.test.js` (token pair in the body with no cookie, `expiresIn` 900, shared lockout, pending/rejected/suspended refused, rotation and replay); live `curl.exe` flow login → list → create → patch → delete → restore → refresh | verified (README example in 8G) |
+| R15 | Phase 8: 30-minute idle timeout to auth page | P1 | `middleware/authMiddleware.js`, `services/authService.js` (session `sid`, `isIdle`, `idleState`), `controllers/eventController.js`, `config/env.js`, `.env.example` | `sessions.test.js` (401 `SESSION_IDLE_TIMEOUT` on access and refresh, activity resets the window, one write per minute, notification and event polling do not count) | built (server); client timer, dialog and redirect in 8C |
+| R16 | Phase 8: Animated sorting on every table | P1 | `sort.js` (whitelist per resource), `schemas.js`, `repositories/{order,management,dlq,notification}Repository.js` | `orderDeleteAndSort.test.js` (order/managements/DLQ/notification ordering, three rejected sort values return 400 on `sort`) | built (server sort); table UI and motion in 8D/8E |
 | R17 | Phase 8: Mobile friendly at 320px | P1 | | | planned |
 | R18 | Phase 8: CTA pill morphs into modal | P1 | | | planned |
 | R19 | Phase 8: Spring 400/28 drags and toggles; delete and mark-as-read | P1 | | | planned |
@@ -69,7 +69,7 @@ Status values: planned → built → verified. Evidence means a command that was
 | R22 | Phase 8: Layout animation on removal | P1 | | | planned |
 | R23 | Phase 8: Rolling numbers | P1 | | | planned |
 | R24 | Phase 8: Modal exit 150ms fade and scale | P1 | | | planned |
-| R25 | Phase 8: DB cleanup and 14 realistic demo records | P1 | | | planned |
+| R25 | Phase 8: DB cleanup and 14 realistic demo records | P1 | `services/maintenanceService.js`, `scripts/db-cleanup.js`, `scripts/db-reset.js`, `config/db.js` (`resetDatabase`), `config/seed.js`, `app.js` (daily job) | `seedAndCleanup.test.js` (seed counts and coverage, idempotency, `db:reset` twice leaves no duplicates, retention boundaries keep a recent row and an unread notification); `npm run db:reset` → orders 14, managements 6, users 8, notifications 12; `npm run db:cleanup` → 0/0/0/0/0/0 on a fresh database | verified |
 
 ## Spec rules beyond Task.txt
 
@@ -81,6 +81,8 @@ Status values: planned → built → verified. Evidence means a command that was
 | S4 | Layers: no SQL in controllers, no URL building in components | P0 | `repositories/*`, `controllers/*`, `frontend/src/api/client.js` | `npm run lint` (exit 0); API calls only through `api/client.js` | verified |
 | S5 | `/api/v1` canonical with `/api` alias; `AUTH_ENABLED=false` escape hatch | P1 | `routes/apiRoutes.js`, `config/env.js` | `backend/tests/orders.test.js` (alias), `securityAndResilience.test.js` (bypass) | verified |
 | S6 | Priority formula and tiers from spec §7 | P1 | `services/orderService.js` | `backend/tests/priority.test.js` | verified |
+| S7 | Phase 8 §3.8 order soft delete: Admin/Production Manager only, optional version, audit row, 404 on repeat, restore for Undo, list and KPI ignore deleted rows | P1 | `repositories/orderRepository.js` (`softDelete`, `restore`, `findAnyById`), `services/orderService.js` (`deleteOrder`, `restoreOrder`), `routes/apiRoutes.js` | `orderDeleteAndSort.test.js` (delete hides the row, 404 on repeat, audit row written, 409 on a stale version, operator 403 / manager 200, restore bumps the version, 400 on a live order) | verified |
+| S8 | Phase 8 §3.8 sort whitelist: `sort=field:dir`, never interpolates user input, stable `id` tiebreak | P1 | `sort.js`, `schemas.js` | `orderDeleteAndSort.test.js` (ascending and descending order, `password:asc` / `id; DROP TABLE users;--` / `product_name` all 400 with field `sort`) | verified (server) |
 
 ## Deferred (README roadmap, not built)
 

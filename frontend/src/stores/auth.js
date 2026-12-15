@@ -2,11 +2,12 @@ import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { api, setAccessToken } from '../api/client.js';
 
-// Demo accounts from the brief. Evaluation only; the API still verifies the password.
+// Demo accounts from the brief. Evaluation only; the API still verifies the password. The seeded
+// accounts all use DEMO_PASSWORD, and 8C replaces this list with a real sign-in form.
 export const DEMO_ACCOUNTS = [
-  { email: 'admin@sudo.ai', password: 'Admin123!', label: 'Admin' },
-  { email: 'manager@sudo.ai', password: 'Manager123!', label: 'Production Manager' },
-  { email: 'operator@sudo.ai', password: 'Operator123!', label: 'Shop Floor Operator' },
+  { email: 'admin@sudo.ai', password: 'Demo123!', label: 'Admin' },
+  { email: 'manager@sudo.ai', password: 'Demo123!', label: 'Production Manager' },
+  { email: 'operator@sudo.ai', password: 'Demo123!', label: 'Shop Floor Operator' },
 ];
 
 export const useAuthStore = defineStore('auth', () => {

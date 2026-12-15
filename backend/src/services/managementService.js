@@ -1,8 +1,8 @@
 import { AppError } from '../errors.js';
 import * as managementRepository from '../repositories/managementRepository.js';
 
-export function list({ q, active, page, limit }) {
-  const { rows, total } = managementRepository.list({ search: q, active, page, limit });
+export function list({ q, active, page, limit, sort }) {
+  const { rows, total } = managementRepository.list({ search: q, active, page, limit, sort });
   return { rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 

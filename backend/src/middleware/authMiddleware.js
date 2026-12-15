@@ -1,10 +1,17 @@
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
 import { AppError } from '../errors.js';
+import * as authRepository from '../repositories/authRepository.js';
 import * as userRepository from '../repositories/userRepository.js';
 import * as authService from '../services/authService.js';
 
 const ACCESS_KID = 'access-v1';
+
+// Background traffic (streams, polling, health) must not keep an idle session alive.
+export function backgroundTraffic(req, res, next) {
+  req.touchesSession = false;
+  next();
+}
 
 function statusError(user) {
   if (user.status === 'pending')
@@ -53,6 +60,23 @@ export function authenticate(req, res, next) {
   if (!user)
     return next(new AppError(401, 'This account no longer exists', { code: 'ACCOUNT_MISSING' }));
   if (user.status !== 'approved') return next(statusError(user));
+
+  if (req.touchesSession !== false) {
+    const idle = authService.idleState(payload.sid);
+    if (idle.timedOut) {
+      return next(
+        new AppError(
+          401,
+          `Session timed out after ${env.sessionIdleTimeoutMin} minutes of inactivity`,
+          {
+            code: 'SESSION_IDLE_TIMEOUT',
+          },
+        ),
+      );
+    }
+    // One write per minute keeps the session fresh without a write on every request.
+    if (idle.touch) authRepository.touch(payload.sid);
+  }
 
   req.user = {
     id: user.id,

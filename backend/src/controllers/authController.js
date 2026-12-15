@@ -66,6 +66,15 @@ export function refresh(req, res) {
   ok(res, sessionBody(session));
 }
 
+export function token(req, res) {
+  ok(res, authService.tokenLogin(req.valid.body, sessionMeta(req)));
+}
+
+export function tokenRefresh(req, res) {
+  const session = authService.rotateRefreshToken(req.valid.body.refreshToken, sessionMeta(req));
+  ok(res, authService.tokenResponse(session));
+}
+
 export function logout(req, res) {
   const token = req.cookies?.[REFRESH_COOKIE];
   if (token) authService.revokeRefreshToken(token);

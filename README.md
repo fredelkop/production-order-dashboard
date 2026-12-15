@@ -81,9 +81,9 @@ login. These accounts are an evaluation affordance and must be removed before an
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@sudo.ai` | `Admin123!` |
-| Production Manager | `manager@sudo.ai` | `Manager123!` |
-| Shop Floor Operator | `operator@sudo.ai` | `Operator123!` |
+| Admin | `admin@sudo.ai` | `Demo123!` |
+| Production Manager | `manager@sudo.ai` | `Demo123!` |
+| Shop Floor Operator | `operator@sudo.ai` | `Demo123!` |
 
 ### API demo with curl
 
@@ -94,7 +94,7 @@ substitute `jq` if you have it.
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:3001/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"admin@sudo.ai","password":"Admin123!"}' \
+  -d '{"email":"admin@sudo.ai","password":"Demo123!"}' \
   | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).data.accessToken')
 
 ORDER=$(curl -s -X POST http://localhost:3001/api/orders \

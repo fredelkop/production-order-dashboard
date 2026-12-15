@@ -79,3 +79,10 @@ export const resetLimiter = windowLimiter({
   windowMs: env.rateLimits.resetWindowMs,
   key: (req) => req.ip,
 });
+
+// Curl access cannot solve a CAPTCHA, so it gets the same per-IP ceiling as a password login.
+export const tokenLimiter = windowLimiter({
+  limit: env.rateLimits.loginIp,
+  windowMs: env.rateLimits.loginWindowMs,
+  key: (req) => req.ip,
+});

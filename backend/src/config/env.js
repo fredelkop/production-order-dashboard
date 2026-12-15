@@ -66,7 +66,9 @@ const env = {
     password: process.env.ADMIN_BOOTSTRAP_PASSWORD ?? '',
   },
   demo: {
-    users: flag('SEED_DEMO_USERS', !isProduction),
+    // Demo accounts carry a published password, so a production build never seeds them even if
+    // SEED_DEMO_USERS is set by mistake.
+    users: !isProduction && flag('SEED_DEMO_USERS', true),
     password: process.env.DEMO_PASSWORD ?? 'Demo123!',
   },
   mail: {

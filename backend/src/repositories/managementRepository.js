@@ -1,4 +1,5 @@
 import { getDb } from '../config/db.js';
+import { orderBy } from '../sort.js';
 
 const COLUMNS = 'id, code, name, site, daily_capacity, active, created_at, updated_at';
 
@@ -10,7 +11,7 @@ export function findByCode(code) {
   return getDb().prepare(`SELECT ${COLUMNS} FROM managements WHERE code = ?`).get(code);
 }
 
-export function list({ search, active, page, limit }) {
+export function list({ search, active, page, limit, sort }) {
   const filters = [];
   const params = [];
   if (search) {
@@ -28,7 +29,9 @@ export function list({ search, active, page, limit }) {
     .prepare(`SELECT COUNT(*) AS total FROM managements ${where}`)
     .get(...params).total;
   const rows = db
-    .prepare(`SELECT ${COLUMNS} FROM managements ${where} ORDER BY name ASC LIMIT ? OFFSET ?`)
+    .prepare(
+      `SELECT ${COLUMNS} FROM managements ${where} ORDER BY ${orderBy('managements', sort)} LIMIT ? OFFSET ?`,
+    )
     .all(...params, limit, (page - 1) * limit);
   return { rows, total };
 }

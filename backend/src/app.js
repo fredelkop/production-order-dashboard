@@ -12,6 +12,7 @@ import { apiLimiter } from './middleware/rateLimiter.js';
 import { insert as recordAudit } from './repositories/auditRepository.js';
 import { apiRoutes } from './routes/apiRoutes.js';
 import * as dlqService from './services/dlqService.js';
+import { registerCleanupJob } from './services/maintenanceService.js';
 import { registerSubscribers } from './services/notificationService.js';
 
 let workersWired = false;
@@ -35,6 +36,7 @@ function wireWorkers() {
   });
 
   registerSubscribers();
+  registerCleanupJob();
 }
 
 export function createApp() {

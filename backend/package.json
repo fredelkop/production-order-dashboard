@@ -11,7 +11,9 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
-    "lint": "eslint src tests"
+    "lint": "eslint src tests scripts",
+    "db:cleanup": "node scripts/db-cleanup.js",
+    "db:reset": "node scripts/db-reset.js"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",

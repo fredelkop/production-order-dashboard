@@ -6,8 +6,8 @@ export function record({ jobId, jobType, payload, error, attempts }) {
   return dlqRepository.insert({ jobId, jobType, payload, error: error.message, attempts });
 }
 
-export function list({ status, page, limit }) {
-  const { rows, total } = dlqRepository.list({ status, page, limit });
+export function list({ status, page, limit, sort }) {
+  const { rows, total } = dlqRepository.list({ status, page, limit, sort });
   return { rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 

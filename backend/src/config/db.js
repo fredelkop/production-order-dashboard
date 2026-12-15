@@ -61,3 +61,16 @@ export function closeDb() {
   connection.close();
   connection = null;
 }
+
+// Used by `npm run db:reset`. Deleting the file is the only honest way to drop every table, index
+// and pragma; the fresh connection then migrates and seeds.
+export function resetDatabase() {
+  if (env.isProduction) throw new Error('db:reset refuses to run when NODE_ENV=production');
+  const path = env.dbPath;
+  closeDb();
+  if (path !== ':memory:') {
+    for (const suffix of ['', '-wal', '-shm']) fs.rmSync(`${path}${suffix}`, { force: true });
+  }
+  getDb();
+  seedDatabase();
+}

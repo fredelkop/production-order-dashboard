@@ -18,8 +18,8 @@ function createForRoles(roles, payload) {
   }
 }
 
-export function list(userId, { unread, page, limit }) {
-  const { rows, total } = notificationRepository.list({ userId, unread, page, limit });
+export function list(userId, { unread, page, limit, sort }) {
+  const { rows, total } = notificationRepository.list({ userId, unread, page, limit, sort });
   return { rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 

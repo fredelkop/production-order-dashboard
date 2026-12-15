@@ -1,4 +1,5 @@
 import { getDb } from '../config/db.js';
+import { orderBy } from '../sort.js';
 
 const COLUMNS = 'id, user_id, type, severity, title, body, link, read_at, deleted_at, created_at';
 
@@ -27,7 +28,7 @@ export function findById(id, userId) {
     .get(id, userId);
 }
 
-export function list({ userId, unread = false, page = 1, limit = 20 }) {
+export function list({ userId, unread = false, page = 1, limit = 20, sort }) {
   const where = 'user_id = ? AND deleted_at IS NULL' + (unread ? ' AND read_at IS NULL' : '');
   const total = getDb()
     .prepare(`SELECT COUNT(*) AS total FROM notifications WHERE ${where}`)
@@ -35,7 +36,7 @@ export function list({ userId, unread = false, page = 1, limit = 20 }) {
   const rows = getDb()
     .prepare(
       `SELECT ${COLUMNS} FROM notifications WHERE ${where}
-       ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+       ORDER BY ${orderBy('notifications', sort)} LIMIT ? OFFSET ?`,
     )
     .all(userId, limit, (page - 1) * limit);
   return { rows, total };

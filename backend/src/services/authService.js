@@ -39,9 +39,9 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status };
 }
 
-function createAccessToken(user) {
+function createAccessToken(user, sessionId) {
   return jwt.sign(
-    { sub: user.id, name: user.name, email: user.email, role: user.role },
+    { sub: user.id, sid: sessionId, name: user.name, email: user.email, role: user.role },
     env.accessSecret,
     { algorithm: 'HS256', keyid: ACCESS_KID, expiresIn: env.accessTtl },
   );
@@ -86,7 +86,7 @@ function issueSession(user, meta = {}, familyId = randomUUID()) {
 
   return {
     user: publicUser(user),
-    accessToken: createAccessToken(user),
+    accessToken: createAccessToken(user, sid),
     refreshToken,
     csrfToken: randomUUID(),
   };
@@ -117,22 +117,67 @@ function failLogin(email, ip) {
   throw new AppError(401, 'Email or password is incorrect');
 }
 
-export async function login({ email, password, recaptchaToken }, meta = {}) {
-  await recaptchaService.verify(recaptchaToken, 'login');
-
+// Shared by the browser login and the curl token endpoint so both share one lockout budget.
+function verifyCredentials(email, password, ip) {
   const user = userRepository.findByEmail(email);
   if (!user || !user.password_hash) {
     passwordService.verifyDummy(password);
-    failLogin(email, meta.ip);
+    failLogin(email, ip);
   }
   if (!passwordService.verifyPassword(password, user.password_hash)) {
-    failLogin(email, meta.ip);
+    failLogin(email, ip);
   }
 
-  loginThrottle.recordSuccess(email, meta.ip);
+  loginThrottle.recordSuccess(email, ip);
+  return user;
+}
+
+export async function login({ email, password, recaptchaToken }, meta = {}) {
+  await recaptchaService.verify(recaptchaToken, 'login');
+
+  const user = verifyCredentials(email, password, meta.ip);
   blockByStatus(user);
   userRepository.markLogin(user.id);
   return issueSession(user, meta);
+}
+
+// Curl cannot solve a CAPTCHA, so /auth/token takes the same credentials without one. The token
+// pair comes back in the body instead of a cookie, which keeps CSRF out of the picture.
+export function tokenLogin({ email, password }, meta = {}) {
+  const user = verifyCredentials(email, password, meta.ip);
+  blockByStatus(user);
+  userRepository.markLogin(user.id);
+  return tokenResponse(issueSession(user, meta));
+}
+
+export function tokenResponse(session) {
+  return {
+    user: session.user,
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    expiresIn: Math.floor(parseDuration(env.accessTtl) / 1000),
+  };
+}
+
+const IDLE_TOUCH_MS = 60_000;
+
+export function isIdle(lastActivityAt, now = Date.now()) {
+  return now - Date.parse(lastActivityAt) > env.sessionIdleTimeoutMin * 60_000;
+}
+
+// A session nobody has used for the idle limit is finished, even if its refresh token has not
+// expired yet. Background routes ask for the state without touching it.
+export function idleState(sessionId, now = Date.now()) {
+  if (!sessionId) return { timedOut: false, touch: false, missing: false };
+  const record = authRepository.findSession(sessionId);
+  // A purged row means the session was already over; the access token is short-lived either way.
+  if (!record) return { timedOut: false, touch: false, missing: true };
+  const idleFor = now - Date.parse(record.last_activity_at);
+  return {
+    timedOut: idleFor > env.sessionIdleTimeoutMin * 60_000,
+    touch: idleFor > IDLE_TOUCH_MS,
+    missing: false,
+  };
 }
 
 export async function register({ name, email, password, requestedRole, website, recaptchaToken }) {
@@ -336,6 +381,13 @@ export function rotateRefreshToken(refreshToken, meta = {}) {
   }
   if (new Date(record.expires_at) <= new Date()) {
     throw new AppError(401, 'Refresh token has expired');
+  }
+  if (isIdle(record.last_activity_at)) {
+    throw new AppError(
+      401,
+      `Session timed out after ${env.sessionIdleTimeoutMin} minutes of inactivity`,
+      { code: 'SESSION_IDLE_TIMEOUT' },
+    );
   }
 
   const user = userRepository.findById(record.user_id);

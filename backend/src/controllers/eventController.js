@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { ok } from '../envelope.js';
 import { eventsSince, latestEventId, subscribe } from '../infrastructure/eventBus.js';
+import * as authService from '../services/authService.js';
 
 const TICKET_TTL_MS = 30_000;
 const HEARTBEAT_MS = 15_000;
@@ -13,7 +14,11 @@ export function issueTicket(req, res) {
     if (ticket.expiresAt < now) tickets.delete(id);
   }
   const ticket = randomUUID();
-  tickets.set(ticket, { userId: req.user.id, expiresAt: now + TICKET_TTL_MS });
+  tickets.set(ticket, {
+    userId: req.user.id,
+    sessionId: req.sessionId,
+    expiresAt: now + TICKET_TTL_MS,
+  });
   ok(res, { ticket, expiresInMs: TICKET_TTL_MS });
 }
 
@@ -37,13 +42,19 @@ export function stream(req, res) {
   const unsubscribe = subscribe((event) => {
     res.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
   });
-  const heartbeat = setInterval(() => res.write(': heartbeat\n\n'), HEARTBEAT_MS);
-
-  req.on('close', () => {
+  const stop = () => {
     clearInterval(heartbeat);
     unsubscribe();
     res.end();
-  });
+  };
+  // The heartbeat is also where an idle session is noticed: a stream must not outlive its session.
+  const heartbeat = setInterval(() => {
+    const state = authService.idleState(ticket.sessionId);
+    if (state.timedOut || state.missing) return stop();
+    res.write(': heartbeat\n\n');
+  }, HEARTBEAT_MS);
+
+  req.on('close', stop);
 }
 
 export function poll(req, res) {

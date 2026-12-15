@@ -11,7 +11,7 @@
 | 6 README and AI log | done (2026-12-15) | c51de33 | README with the 13 required sections in order: no live URL (SQLite needs a persistent volume), quick start, tier features, API table, architecture, dependency table, scalability, microservices plan, testing, security, assumptions, deferred items, stakeholder paragraph and the AI Usage Log. Every README command rerun: 79 backend and 16 frontend tests, lint, build (113 modules), curl login → create → PATCH, and the `AUTH_ENABLED=false` path. |
 | 7 Final audit | done (2026-12-15) | f114e73 | Task.txt audited line by line against source and command output. Clean clone into an empty folder: `npm run setup`, 79 backend + 16 frontend tests, build (113 modules, 363 ms), `npm run dev`, then login → create → PATCH → list. Repo hygiene: no tracked `node_modules`, `.env` or `*.sqlite*`; one root lockfile; `.env.example` covers every key; `docs/schema.sql` matches the three migrations; no TODO or stub in source. Fixed: a README "sign-in screen" claim that the code does not support, and Pinia marked built instead of verified. |
 | 8A Auth backend, mail, notifications | done (2026-12-15) | eba0cf3 | Migration 004: `users`, `sessions`, `password_resets`, `user_audit`, `notifications`, `production_orders.deleted_at` + partial live index; `refresh_tokens` dropped. DB-backed auth (register/approve status codes, scrypt, progressive lockout, reCAPTCHA v3, Google ID tokens, forgot/reset), Nodemailer with file outbox, notification feed plus `notification.created` events, bootstrap admin. 112 backend tests pass (33 new). |
-| 8B Curl token, idle timeout, order delete, seed and cleanup | not started | | |
+| 8B Curl token, idle timeout, order delete, seed and cleanup | done (2026-12-15) | pending | `/auth/token` + refresh in the body, 30-minute idle timeout enforced on access and refresh (background routes exempt, SSE closes on idle), order soft delete/restore with audit and RBAC, `sort=field:dir` whitelist for orders, managements, DLQ and notifications, 14 orders + 6 managements + 12 notifications + 8 users seeded idempotently, `db:reset` / `db:cleanup` and a daily cleanup job. 141 backend tests (29 new); live `curl.exe` login → list → create → patch → delete → restore → refresh. |
 | 8C Auth UI | not started | | |
 | 8D Users page, admin header, DataTable, 320px | not started | | |
 | 8E Motion | not started | | |
@@ -21,6 +21,23 @@
 
 ## Decisions
 
+- 2026-12-15 — Phase 8B baseline before the first edit: 7 backend suites, 112 tests, 25.7 s. After it: 10 suites, 141 tests.
+- 2026-12-15 — Curl access reuses the browser login's credential check (`verifyCredentials`), so a failed `/auth/token` spends the same 5-per-15-minutes account budget as `/auth/login`; only the reCAPTCHA step is skipped, because curl cannot solve one. The pair comes back in the body with no cookie, which is why no CSRF token is involved.
+- 2026-12-15 — The access token now carries `sid`. Without it there was nothing to look the session up by, so the idle check would have been a no-op. A row that no longer exists is not treated as idle: the token is capped at 15 minutes anyway, and treating a purged row as a timeout broke a suite that legitimately clears sessions between cases. A stream still closes on a missing row.
+- 2026-12-15 — Idle is enforced on every session-bearing route except the four marked with `backgroundTraffic`: the SSE ticket, the stream, long-poll and the notification feed. The marker has to be registered on the path before the blanket `authenticate`, otherwise it sets a flag nobody has read yet.
+- 2026-12-15 — Activity is written at most once a minute by comparing `last_activity_at` instead of on every request, so a polling dashboard does not turn every GET into a write.
+- 2026-12-15 — The SSE heartbeat (15 s) is also the idle check for open streams. A stream is torn down without a new timer.
+- 2026-12-15 — `src/sort.js` holds one column map per resource so the zod whitelist and the ORDER BY cannot drift apart. Only mapped constants reach SQL; the defaults reproduce each list's previous ordering exactly, including the orders' `priority_score DESC, due_date ASC` tiebreak.
+- 2026-12-15 — `DELETE /api/orders/:id` returns 404 on a repeat because every read already excludes `deleted_at` rows; that needed no separate "already deleted" check. Restoring a live order is a 400 rather than a silent no-op.
+- 2026-12-15 — The delete audit goes through the same `audit.record` job as a create, with the create's DLQ fallback, so a full queue cannot lose the record of a deletion.
+- 2026-12-15 — Seed rows are keyed by a natural key: product name, management code, user email. Notifications use "this user's feed already has rows", because a title is per-user and a lookup by title would need an index this table does not have.
+- 2026-12-15 — The brief asks for a generated bootstrap password printed once. That contradicts §12 ("no secrets in logs") and 8A's decision, so in demo mode the bootstrap admin gets `DEMO_PASSWORD` instead and production still creates it with no password (Google sign-in). A dev database whose admin was created before this phase is repaired in place on the next boot.
+- 2026-12-15 — One extra demo account beyond the brief's list: `admin@sudo.ai`. Without it, a local demo with no Google client and no `ADMIN_BOOTSTRAP_PASSWORD` has no Admin at all, so the Users page and approvals could never be reached. That makes 8 seeded users (4 approved, 2 pending, 1 rejected, 1 suspended).
+- 2026-12-15 — `SEED_DEMO_USERS` is forced off when `NODE_ENV=production` rather than merely defaulting to off. The demo accounts share a published password, so a copied `.env` should not be able to ship them.
+- 2026-12-15 — Retention: idempotency keys 1 day, read notifications 90 days, soft-deleted rows 30 days, revoked sessions 30 days. The cleanup runs from `npm run db:cleanup` and from a daily job-queue tick; a full queue skips a day instead of failing.
+- 2026-12-15 — `db:reset` deletes the SQLite file rather than dropping tables, because a drop leaves WAL sidecars, indexes and pragmas behind. Production refuses it before touching anything.
+- 2026-12-15 — The frontend demo passwords moved to `Demo123!` to match the seed. The list is still deleted in 8C; this keeps the app usable between the two sessions instead of leaving it unable to sign in.
+- 2026-12-15 — The README's three demo passwords and its curl example were corrected in place. Rewriting the README is 8G; leaving published credentials that no longer work would have been a regression.
 - 2026-12-15 — Phase 8A kept to the session table: backend sections 3.1–3.5 and 3.8 (mail, notifications), migrations and the bootstrap admin. Order delete/restore, `/auth/token`, the 30-minute idle timeout and the sort whitelist are 8B, even though 3.8 names the first three, because the 8B row lists them explicitly.
 - 2026-12-15 — Passwords use Node `crypto.scrypt` at the OWASP minimum (N=2^17, r=8, p=1) with a per-user salt and the parameters stored in the hash string. It needs no native build on Windows and no new dependency. `maxmem` is raised because Node defaults to 32 MiB and these parameters need more; unknown emails run a dummy hash so response time does not reveal whether an account exists.
 - 2026-12-15 — The old `refresh_tokens` table is replaced by `sessions` (hashed refresh token, `family_id`, `last_activity_at`). A replayed refresh token revokes the whole family, so a stolen token cannot be rotated alongside the real user. Existing dev databases lose their sessions on migrate and users sign in again.
@@ -104,6 +121,17 @@
 ## Known issues
 
 - Not deployed. There is no live URL; the README says why and lists the deployment step.
+- The SPA still signs in with the demo accounts on load. 8C replaces that with real sign-in; until then the header role switcher is the only way to change role.
+- The Users page does not exist yet (8D), so the seeded pending, rejected and suspended accounts can be seen through `/auth/token` and `/auth/status` but not approved from the UI.
+- Sorting is server-side for orders, managements, DLQ and notifications. The users list and the table UI that drives `sort=` are 8D, and the sort animation is 8E.
+- Access tokens issued before 8B have no `sid` claim, so they never hit the idle check; they expire within 15 minutes. No action needed, and no migration is possible for a stateless token.
+- `sessions` gains one row per refresh. `npm run db:cleanup` removes expired and long-revoked rows; on a very chatty client the table grows between daily runs.
+- `db:cleanup` and `db:reset` both take an exclusive lock. Running either while the API is serving will block until `busy_timeout` (5 s) expires.
+- The seeded due dates are written once, at first seed. A demo database seeded weeks ago shows old dates until `npm run db:reset` is run again; the idempotent seed deliberately does not move existing rows.
+- The bootstrap administrator is created once at boot from `ADMIN_BOOTSTRAP_EMAIL`. Changing that variable later creates a second admin instead of renaming the first.
+- Mail has no SMTP credentials. Registration, approval and reset messages are written to `backend/.mail-outbox/` as `.eml` files until the owner sets `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`.
+- reCAPTCHA is off by default (`RECAPTCHA_ENABLED=false`) and the production start-up guard refuses an enabled setting with no secret. The owner must create the keys; until then the only human check is rate limiting.
+- Google sign-in needs `GOOGLE_CLIENT_ID`. Without it the endpoint returns `503 GOOGLE_NOT_CONFIGURED`. The bootstrap admin signs in with Google, or with `DEMO_PASSWORD` in demo mode.
 - `.agents/skills/` is tracked: 304 of 437 files, about 11 MB of vendored authoring-tool docs. Harmless to the app, noisy for a reader. Add it to `.gitignore` before the public push if that matters; the files stay on disk.
 - The README curl demo assumes a POSIX shell (Git Bash, WSL, macOS or Linux) and Node for JSON parsing. PowerShell users can run the app but need the PowerShell form of the `AUTH_ENABLED` line.
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
@@ -130,5 +158,8 @@
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
-Phase 8B.
+Phase 8C: the frontend auth flow — real sign-in and sign-up, the Awaiting Confirmation page, the
+Google button, the client idle-timeout warning and redirect, route guards, and removal of the demo
+role switcher. 8B left the server side of all of that ready (`/auth/token`, `/auth/status`,
+`SESSION_IDLE_TIMEOUT`, `ACCOUNT_*`).
 

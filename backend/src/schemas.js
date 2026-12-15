@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sortValues } from './sort.js';
 
 const STATUS_BY_LOWER = {
   pending: 'Pending',
@@ -27,6 +28,15 @@ function isRealCalendarDate(value) {
 const page = z.coerce.number().int().min(1).default(1);
 const limit = z.coerce.number().int().min(1).max(100).default(20);
 
+function sortParam(resource) {
+  const allowed = new Set(sortValues(resource));
+  return z
+    .string()
+    .max(40)
+    .refine((value) => allowed.has(value), 'Unsupported sort value')
+    .optional();
+}
+
 export const idParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -54,12 +64,26 @@ export const updateOrderSchema = z.object({
   version: z.coerce.number().int().min(1).optional(),
 });
 
+export const deleteOrderSchema = z.object({
+  version: z.coerce.number().int().min(1).optional(),
+});
+
 export const listOrdersQuerySchema = z.object({
   page,
   limit,
   status: z.preprocess(normalizeStatus, orderStatus.optional()),
   tier: z.enum(['Critical', 'High', 'Normal']).optional(),
   q: z.string().trim().max(120).optional(),
+  sort: sortParam('orders'),
+});
+
+export const tokenLoginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(3).max(200),
+  password: z.string().min(1).max(200),
+});
+
+export const tokenRefreshSchema = z.object({
+  refreshToken: z.string().min(20).max(4000),
 });
 
 export const loginSchema = z.object({
@@ -112,6 +136,7 @@ export const notificationQuerySchema = z.object({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  sort: sortParam('notifications'),
 });
 
 export const managementSchema = z.object({
@@ -137,12 +162,14 @@ export const listManagementsQuerySchema = z.object({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  sort: sortParam('managements'),
 });
 
 export const listDlqQuerySchema = z.object({
   page,
   limit,
   status: z.enum(['pending', 'retried']).optional(),
+  sort: sortParam('dlq'),
 });
 
 export const pollQuerySchema = z.object({

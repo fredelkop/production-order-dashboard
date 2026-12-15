@@ -78,8 +78,8 @@ export function createOrderSaga({ productName, quantity, dueDate }, now = new Da
   return order;
 }
 
-export function listOrders({ status, tier, q, page, limit }) {
-  const { rows, total } = orderRepository.list({ status, tier, search: q, page, limit });
+export function listOrders({ status, tier, q, page, limit, sort }) {
+  const { rows, total } = orderRepository.list({ status, tier, search: q, page, limit, sort });
   return { rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 
@@ -117,4 +117,51 @@ export function cloneOrder(id) {
     quantity: original.quantity,
     dueDate: original.due_date,
   });
+}
+
+function audit(action, order, extra = {}) {
+  try {
+    enqueue('audit.record', {
+      entity: 'order',
+      entityId: order.id,
+      action,
+      payload: { orderCode: order.order_code, ...extra },
+    });
+  } catch (error) {
+    dlqService.record({
+      jobId: order.order_code,
+      jobType: 'audit.record',
+      payload: { orderId: order.id },
+      error,
+      attempts: 0,
+    });
+  }
+}
+
+export function deleteOrder(id, { version } = {}) {
+  const order = getOrder(id);
+  const stale = () =>
+    new AppError(409, 'Order was modified by someone else, reload and try again', {
+      data: orderRepository.findById(id) ?? order,
+    });
+  if (version && version !== order.version) throw stale();
+  if (!orderRepository.softDelete(id, version, new Date().toISOString())) throw stale();
+
+  audit('order.deleted', order);
+  publish('order.deleted', order);
+  return { id: order.id, order_code: order.order_code, deleted: true };
+}
+
+export function restoreOrder(id) {
+  const order = orderRepository.findAnyById(id);
+  if (!order) throw new AppError(404, `Order ${id} was not found`);
+  if (!order.deleted_at) throw new AppError(400, `Order ${id} is not deleted`);
+  if (!orderRepository.restore(id, new Date().toISOString())) {
+    throw new AppError(409, 'Order was modified by someone else, reload and try again');
+  }
+
+  const restored = orderRepository.findById(id);
+  audit('order.restored', restored);
+  publish('order.restored', restored);
+  return restored;
 }

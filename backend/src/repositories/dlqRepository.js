@@ -1,4 +1,5 @@
 import { getDb } from '../config/db.js';
+import { orderBy } from '../sort.js';
 
 const COLUMNS = 'id, job_id, job_type, payload, error, attempts, status, failed_at, created_at';
 
@@ -17,7 +18,7 @@ export function findById(id) {
   return getDb().prepare(`SELECT ${COLUMNS} FROM dead_letters WHERE id = ?`).get(id);
 }
 
-export function list({ status, page, limit }) {
+export function list({ status, page, limit, sort }) {
   const where = status ? 'WHERE status = ?' : '';
   const params = status ? [status] : [];
   const db = getDb();
@@ -26,7 +27,7 @@ export function list({ status, page, limit }) {
     .get(...params).total;
   const rows = db
     .prepare(
-      `SELECT ${COLUMNS} FROM dead_letters ${where} ORDER BY failed_at DESC, id DESC LIMIT ? OFFSET ?`,
+      `SELECT ${COLUMNS} FROM dead_letters ${where} ORDER BY ${orderBy('dlq', sort)} LIMIT ? OFFSET ?`,
     )
     .all(...params, limit, (page - 1) * limit);
   return { rows, total };
