@@ -1,5 +1,5 @@
 // Phase 8F end-to-end: register → pending → admin approves → sign in → curl token, the idle
-// timeout with a mocked clock, swipe-to-delete with Undo, and axe on every phase-8 page in both
+// timeout with a mocked clock, delete with Undo, and axe on every phase-8 page in both
 // themes. Needs the API on :3001 and the production build on :4173 (vite preview).
 // `npm run test:e2e -w frontend` runs this script and then the 320px sweep.
 import { chromium } from 'playwright-core';
@@ -171,43 +171,17 @@ const ordersResponse = await fetch(`${API}/api/orders?limit=1`, {
 });
 check('that token reads the order list', ordersResponse.status === 200, ordersResponse.status);
 
-// --------------------------------------------------------------------- swipe delete + Undo (R19/R22)
+// --------------------------------------------------------------------- delete + Undo (R22)
 await adminPage.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
 await adminPage.waitForSelector('tr[data-order-code]', { timeout: 20_000 });
 const row = adminPage.locator('tr[data-order-code]').first();
 const code = await row.getAttribute('data-order-code');
 await row.scrollIntoViewIfNeeded();
-const box = await row.boundingBox();
-const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-const pointer = (type, x) =>
-  adminPage.evaluate(
-    ({ type, x, y }) => {
-      const target = document.elementFromPoint(x, y);
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          pointerType: 'touch',
-          pointerId: 1,
-          bubbles: true,
-          clientX: x,
-          clientY: y,
-        }),
-      );
-    },
-    { type, x, y: point.y },
-  );
-await pointer('pointerdown', point.x);
-await pointer('pointermove', point.x - 50);
-await pointer('pointermove', point.x - 90);
-await pointer('pointerup', point.x - 90);
-await adminPage.waitForTimeout(400);
-check(
-  'a touch swipe reveals the Delete panel',
-  await adminPage.locator(`tr[data-order-code="${code}"] .swipe-panel__action`).isVisible(),
+const deleteButton = adminPage.locator(
+  `tr[data-order-code="${code}"] button[aria-label="Delete order ${code}"]`,
 );
-
-await adminPage
-  .locator(`tr[data-order-code="${code}"] .swipe-panel__action`)
-  .dispatchEvent('click');
+check('every row has a visible Delete button', await deleteButton.isVisible());
+await deleteButton.click();
 await adminPage.waitForSelector('.swal2-popup', { timeout: 10_000 });
 await adminPage.click('.swal2-confirm');
 await adminPage.waitForSelector(`tr[data-order-code="${code}"]`, {
@@ -227,8 +201,6 @@ async function smallTargets(page) {
     for (const el of document.querySelectorAll(
       'button, select, [role="button"], input[type="checkbox"]',
     )) {
-      // A hidden duplicate (the swipe panel) is not the control a thumb has to hit.
-      if (el.closest('[aria-hidden="true"]')) continue;
       const rect = el.getBoundingClientRect();
       const min = el.type === 'checkbox' ? 24 : 44;
       if (!rect.width || !rect.height || (rect.width >= min && rect.height >= min)) continue;

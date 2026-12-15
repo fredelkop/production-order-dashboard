@@ -1,5 +1,5 @@
-/* Phase 8E motion. Entrances, drags, morphs and rolling numbers.
-   Only transform, opacity and clip-path animate; springs finish every gesture. */
+/* Phase 8E motion. Entrances, morphs and rolling numbers. Only transform, opacity and
+   clip-path animate. */
 
 /* 7.4 — 40ms stagger capped at 12 items, 220ms each. */
 @keyframes row-in {
@@ -38,14 +38,10 @@
   background: var(--surface);
 }
 
-/* The row body is the sliding layer; the swipe panel sits behind it. */
+/* The body owns the padding and the surface; the list clips it to the card radius. */
 .notice {
   padding: 0;
-}
-
-.notice [data-swipe-body] {
-  position: relative;
-  z-index: 1;
+  overflow: hidden;
 }
 
 .notice__meta {
@@ -335,55 +331,6 @@
   }
 }
 
-/* 7.2 — swipe-to-reveal. The panel sits behind the row body; the body slides over it. */
-.swipe-panel {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  z-index: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 6rem;
-  padding: var(--space-2);
-  border-start-end-radius: var(--radius-control);
-  border-end-end-radius: var(--radius-control);
-  background: var(--danger);
-}
-
-.swipe-panel__action {
-  min-height: 2.75rem;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--on-danger);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.swipe-panel__action:active {
-  transform: scale(0.97);
-}
-
-.table tbody tr:has(.swipe-panel),
-.notice {
-  position: relative;
-  overflow: hidden;
-}
-
-.table tbody tr [data-swipe-body] {
-  position: relative;
-  z-index: 1;
-}
-
-@media (max-width: 1023px) {
-  .table tbody tr,
-  .notice {
-    touch-action: pan-y;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .kpi-card,
   .table tbody tr,
@@ -427,9 +374,5 @@
   .swal2-backdrop-hide.morph-backdrop-exit,
   .swal2-confirm.confirm-done::after {
     animation: none;
-  }
-
-  .swipe-panel {
-    display: none;
   }
 }

@@ -81,7 +81,7 @@ applies the retention rules.
 ### Verify
 
 ```bash
-npm test              # 156 backend tests, then 58 frontend tests
+npm test              # 156 backend tests, then 54 frontend tests
 npm run build         # production SPA in frontend/dist
 npm run lint          # ESLint over the repo
 npm run format:check  # Prettier
@@ -216,7 +216,7 @@ On PowerShell, use `$env:AUTH_ENABLED='false'; npm run dev -w backend`.
   every request. Errors use one envelope and the right HTTP status code, with a correlation id.
 - SQLite with WAL, an idempotent seed of 14 realistic orders, and the schema exported to
   [`docs/schema.sql`](docs/schema.sql).
-- 156 backend tests and 58 frontend tests. Strategy and gaps are in
+- 156 backend tests and 54 frontend tests. Strategy and gaps are in
   [Testing strategy](#8-testing-strategy).
 
 ### P1: accounts, security, priority and editing
@@ -276,9 +276,9 @@ On PowerShell, use `$env:AUTH_ENABLED='false'; npm run dev -w backend`.
 - Server-side sort on every table through `?sort=field:dir` and a per-resource whitelist, driven by
   one `DataTable` with `aria-sort`, keyboard buttons and a phone-sized select.
 - Motion: a modal that grows out of the button that opened it and leaves in 150ms, a 40ms stagger
-  capped at 12 rows, springs for swipe and toggles, an action button that morphs through a spinner
-  and a check, rolling digits on counters, and `TransitionGroup` FLIP when a row is removed. All of
-  it respects `prefers-reduced-motion`.
+  capped at 12 rows, an action button that morphs through a spinner and a check, rolling digits on
+  counters, and `TransitionGroup` FLIP when a row is removed. All of it respects
+  `prefers-reduced-motion`.
 - Layout from 320px up: tables become cards, the header becomes a drawer, targets are 44px and
   inputs are 16px so iOS does not zoom.
 - Retention: `npm run db:cleanup -w backend` removes expired sessions and reset tokens, stale
@@ -430,7 +430,6 @@ later.
 | HTTP client | axios 1.22.0 | Interceptors for token refresh, timeout, envelope unwrap and retry in one place | `fetch` (would rebuild interceptors and abort handling) |
 | Confirmations | sweetalert2 11.26.27 | Accessible confirm dialog with focus management, themed from the tokens | `window.confirm` (blocks the thread, unstyled, inconsistent across browsers) |
 | Table and sort | In-house `DataTable.vue` + `useTableSort` | Vue-native, keyboard and `aria-sort` built in, one table for the orders, managements, users and DLQ views | jQuery DataTables (a jQuery dependency and its own DOM) |
-| Spring | In-house `useSpring` (400/28, mass 1) | About 40 lines for one scalar per gesture, retargetable, with a rest threshold and a reduced-motion snap | A motion library (a dependency for one rAF integrator) |
 | SFC compile | @vitejs/plugin-vue 6.1.1 | Compiles `.vue` files for Vite | Hand-written render functions (no reason) |
 | Backend tests | Jest 30.5.2 + Supertest 7.3.2 | The brief names Jest, and Supertest drives the real Express app | Vitest for the API (works, but Jest is already specified and configured) |
 | Frontend tests | Vitest 5.1.2 + @vue/test-utils 2.6.0 + jsdom 31.3.0 | Vite-native test runner with a DOM and component mounting | Jest with Babel (a second transform pipeline) |
@@ -526,11 +525,11 @@ browser pass for what only a browser can prove.
 | `backend/tests/orderDeleteAndSort.test.js` | Soft delete and restore, audit row, 404 on repeat, 409 on a stale version, sort order and rejected sort input | `npm test -w backend` |
 | `backend/tests/seedAndCleanup.test.js` | Seed counts and coverage, idempotency, `db:reset` leaving no duplicates, retention boundaries | `npm test -w backend` |
 | `backend/tests/adminUsers.test.js` | Admin-only CRUD, search, filter, sort, invite mail, duplicate email, approve, reject, suspend, stale version, self and last-Admin guards, delete audit | `npm test -w backend` |
-| `frontend/tests/*.spec.js` (10 files, 58 tests) | Order table and form, `DataTable` sort and URL state, `PasswordField`, validation timing, `MorphButton`, `RollingNumber`, the spring, the idle timer and the router guard | `npm test -w frontend` |
-| `frontend/scripts/e2e.mjs` | Register, pending, admin approval, sign in, the curl pair, swipe delete with Undo, the idle timeout on a fake clock, 44px targets, axe on six pages in both themes, clean console | `npm run test:e2e` |
+| `frontend/tests/*.spec.js` (10 files, 54 tests) | Order table and form, `DataTable` sort and URL state, `PasswordField`, validation timing, `MorphButton`, `RollingNumber`, the stagger, the idle timer and the router guard | `npm test -w frontend` |
+| `frontend/scripts/e2e.mjs` | Register, pending, admin approval, sign in, the curl pair, delete with Undo from the visible button, the idle timeout on a fake clock, 44px targets, axe on six pages in both themes, clean console | `npm run test:e2e` |
 | `frontend/scripts/check-reflow.mjs` | The 320px sweep across every route and overlay in both themes | part of `npm run test:e2e` |
 | `frontend/scripts/verify-ui.mjs` | Real browser: console errors, create and status flows, theme, keyboard, axe, 375px and 1280px widths, CLS | `npm run verify:ui -w frontend` |
-| `frontend/scripts/verify-motion.mjs` | The morph, spring settle, stagger delays, rolling digits, reduced motion, 20 checks | `npm run verify:motion -w frontend` |
+| `frontend/scripts/verify-motion.mjs` | The morph, stagger delays, rolling digits, reduced motion, 19 checks | `npm run verify:motion -w frontend` |
 | `frontend/scripts/verify-firefox.mjs` | The same row-removal FLIP in Firefox, where a transform on a `<tr>` is the risky part | `npm run verify:firefox -w frontend` |
 
 The browser passes need the API on port 3001, `npm run preview -w frontend` on port 4173, and a
@@ -648,7 +647,8 @@ calls.
 
 Tool: OpenCode Desktop. Model: DeepSeek V4.1 Flash through TokenRouter. Each phase ran in its own
 session with `AGENTS.md`, the overview and one phase spec loaded, and ended with lint, tests, a build
-and a commit. Phase 8 ran as eight sub-sessions, each with its own commit. The phase log for each
+and a commit. Phase 8 ran as eight sub-sessions, each with its own commit. Phase 9 was one cleanup
+session that removed the row swipe gesture on the user's instruction. The phase log for each
 session (prompt, relevant output, evidence and the human confirmation) is in
 [`docs/ai-log/`](docs/ai-log/). The prompts below are verbatim. Where a phase name was left as a
 placeholder, `docs/PROGRESS.md` named the next phase and that phase spec was used.
@@ -807,8 +807,8 @@ Finish by updating PROGRESS.md and the traceability file, saving this prompt to 
 ```
 
 The phase added two dependencies, both in 8A: `nodemailer` 10.6.7 and `google-auth-library` 11.4.1.
-Every later sub-session added none, and `useSpring`, `DataTable`, `MorphButton` and the rolling digits
-were written in the repository instead of pulled in.
+Every later sub-session added none, and `DataTable`, `MorphButton` and the rolling digits were
+written in the repository instead of pulled in.
 
 | Sub-session | Relevant output | Transcript |
 |---|---|---|
@@ -821,7 +821,27 @@ were written in the repository instead of pulled in.
 | 8G | This README, its owner setup and curl flow, the dependency justifications and the deferred list, plus the phase log and the traceability update | [`phase-8G.md`](docs/ai-log/phase-8G.md) |
 | 8H | The final audit: every R1 to R25 row walked against the source, the suites, lint, build and format re-run, a live login to create, patch, delete and restore, and four stale claims fixed (the `.agents` folder, a dead `.switch` rule, an em dash in the mail signature and duplicated known issues) | [`phase-8H.md`](docs/ai-log/phase-8H.md) |
 
-At the end of the phase the repository runs 156 backend tests and 58 frontend tests, the 28-check
-e2e sweep and the 68-case 320px sweep, and builds 147 modules. Where the phase spec named an owner
+At the end of phase 8 the repository ran 156 backend tests and 58 frontend tests, the 28-check
+e2e sweep and the 68-case 320px sweep, and built 147 modules. Phase 9 leaves 156 backend and 54
+frontend tests and a 145-module build. Where the phase spec named an owner
 step (Google, reCAPTCHA keys, SMTP), the code reads it from env and this README documents it instead
 of claiming it works.
+
+### Phase 9: row action cleanup
+
+Exact prompt:
+
+```text
+Switch to ponytail Read AGENTS.md, docs/spec/00-overview.md, docs/spec/<phase file> and docs/PROGRESS.md.
+Load only the skills listed for this phase in AGENTS.md. Please do code cleanup carefully regarding removing the spring gesture keep Delete buttons.
+Verify package versions with npm view. Use targeted edits and tail test output.
+Finish by updating PROGRESS.md and the traceability file, saving this prompt to docs/ai-log/phase-N.md, and committing. Then stop. Ask only for essential missing information before coding. mode. With no level, keep the current level, or switch on at the default level if ponytail was off. Lazy senior dev mode, before any code: does it need to exist at all (YAGNI)? Does the standard library do it? A native platform feature? Can it be one line? Build the minimum that works. No unrequested abstractions, no avoidable dependencies, no boilerplate. Mark deliberate simplifications that cut a real corner with a known ceiling using a shortcut: comment that names the ceiling and upgrade path.
+```
+
+Relevant output: the spring (`useSpring.js`), the swipe gesture (`useSwipeReveal.js`) and the hidden
+swipe panels are gone from the order table and the notification drawer. Delete, Mark read, Mark all
+read and the Undo toast stay on visible, labelled buttons, and the e2e now deletes from that button.
+The unused `.switch`, `.swipe-panel` and `data-swipe-body` CSS went with them, `useMorphModal` kept
+the reduced-motion check as a local helper, and the four spring tests went with the spring: 10 files,
+54 tests, 145 modules. The trade-off against R19 is recorded in `docs/PROGRESS.md` and the
+traceability table. Transcript: [`docs/ai-log/phase-9.md`](docs/ai-log/phase-9.md).

@@ -1,7 +1,13 @@
 import { ref } from 'vue';
-import { prefersReducedMotion } from './useSpring.js';
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  );
+}
 
 function centre(rect) {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };

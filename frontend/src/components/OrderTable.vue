@@ -6,7 +6,6 @@ import PriorityBadge from './PriorityBadge.vue';
 import StatusBadge from './StatusBadge.vue';
 import { serverNow } from '../api/client.js';
 import { formatDate, formatNumber, todayInKL } from '../format.js';
-import { useSwipeReveal } from '../composables/useSwipeReveal.js';
 import { useStagger } from '../composables/useStagger.js';
 
 const props = defineProps({
@@ -24,7 +23,6 @@ const props = defineProps({
 const emit = defineEmits(['update-status', 'clone', 'delete', 'sort']);
 
 const stagger = useStagger();
-const swipe = useSwipeReveal({ width: 96 });
 
 const COLUMNS = [
   { key: 'order_code', label: 'Order ID', field: 'order_code', class: 'cell-code' },
@@ -110,51 +108,31 @@ function overdue(order) {
       :data-order-code="order.order_code"
       :class="{ 'is-holding': holdingId === order.id }"
       :style="stagger(index)"
-      @pointerdown="
-        onRowPointerDown($event, order);
-        swipe.onPointerDown($event);
-      "
-      @pointermove="
-        onRowPointerMove($event);
-        swipe.onPointerMove($event);
-      "
-      @pointerup="
-        clearHold();
-        swipe.onPointerUp($event);
-      "
-      @pointercancel="
-        clearHold();
-        swipe.reset();
-      "
+      @pointerdown="onRowPointerDown($event, order)"
+      @pointermove="onRowPointerMove($event)"
+      @pointerup="clearHold()"
+      @pointercancel="clearHold()"
       @pointerleave="clearHold"
     >
-      <td class="cell-code" data-label="Order ID" data-swipe-body>{{ order.order_code }}</td>
-      <td class="table__product" data-label="Product" data-swipe-body>
+      <td class="cell-code" data-label="Order ID">
+        {{ order.order_code }}
+      </td>
+      <td class="table__product" data-label="Product">
         <span class="clamp-2">{{ order.product_name }}</span>
       </td>
-      <td class="cell-number" data-label="Quantity" data-swipe-body>
+      <td class="cell-number" data-label="Quantity">
         {{ formatNumber(order.quantity) }}
       </td>
-      <td data-label="Status" data-swipe-body><StatusBadge :status="order.status" /></td>
-      <td data-label="Priority" data-swipe-body>
+      <td data-label="Status"><StatusBadge :status="order.status" /></td>
+      <td data-label="Priority">
         <PriorityBadge :tier="order.priority_tier" :score="order.priority_score" />
       </td>
-      <td class="cell-date" data-label="Due date" data-swipe-body>
+      <td class="cell-date" data-label="Due date">
         <time :datetime="order.due_date">{{ formatDate(order.due_date) }}</time>
         <span v-if="overdue(order)" class="badge badge--critical">Overdue</span>
       </td>
       <td class="cell-actions" data-label="Actions">
-        <div v-if="canDelete" class="swipe-panel" aria-hidden="true">
-          <button
-            type="button"
-            class="swipe-panel__action"
-            tabindex="-1"
-            @click="emit('delete', order, $event)"
-          >
-            Delete
-          </button>
-        </div>
-        <div class="row-actions" data-swipe-body>
+        <div class="row-actions">
           <MorphButton
             v-for="action in actionsFor(order)"
             :key="action.status"

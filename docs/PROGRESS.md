@@ -18,8 +18,17 @@
 | 8F Tests, e2e, review | done (2026-12-15) | dfa8d37 | `npm run test:e2e` now runs `scripts/e2e.mjs` (28 checks: register → pending → admin approves → signs in, that account's API pair spent on `/auth/token` and `/api/orders`, a touch swipe delete with Undo, the clock-mocked 30-minute timeout, 44px targets at 375px, axe on six pages in both themes, clean console) and then the 320px sweep (68 passed, 4 skipped). New `npm run verify:firefox` passes the `tr` FLIP in Firefox: rows stay contiguous (69px gaps), a transform is seen during the move, nothing is left behind. 58 frontend tests (3 new: PasswordField's accessible name, cross-tab idle sync, DataTable keeps the server order). Lighthouse 13.8.0 on the production build: `/login` and `/register` 99/100/100 (the one point is `bf-cache`, which Lighthouse marks "Not actionable"), FCP and LCP 1.6s, TBT 10ms, CLS 0. Review fixed 7 findings (4 tap targets, an em dash, a false reCAPTCHA claim, a 300ms shake) and added the CI e2e job. |
 | 8G README and AI log | done (2026-12-15) | 7a807ae | README rewritten against the shipped code: database accounts and approval, owner setup for Google/reCAPTCHA/SMTP, the curl `/auth/token` flow, all ten tables, 11 backend suites and 10 frontend files, the two CI jobs, `nodemailer`/`google-auth-library`, and the deferred Redis limiter, HIBP and SMTP rows. The AI log gained the phase 8 prompt and a table for 8A to 8G. Every command rerun: 156 + 58 tests, lint, format, 147-module build, `db:reset` (14/6/8/12) and the README curl flow on a live API. |
 | 8H Final audit | done (2026-12-15) | b5aed94 | Every R1-R25 row walked against source, tests and commands; Task.txt P0 flows exercised live. Fixed four findings: an em dash in the mail signature (antislop R-02), dead `.switch` CSS that claimed spring toggles nothing used, docs that called `.agents/` tracked after 8B removed it, and four duplicated known issues with stale test counts. Suites re-run: 156 backend, 58 frontend, lint 0, format clean, 147 modules. |
+| 9 Row action cleanup | done (2026-12-15) | | Removed `useSpring`, `useSwipeReveal`, the hidden swipe panels and their CSS at the user's request. Delete, Mark read, Mark all read and the 8 s Undo toast stay on visible, labelled buttons; the e2e deletes from that button. `prefersReducedMotion` moved into `useMorphModal.js`, and four spring tests went with the spring (10 files / 54 tests, 145-module build). R19's drag and toggle halves are recorded as dropped. |
 
 ## Decisions
+
+- 2026-12-15 - Phase 9 baseline before the first edit: 11 backend suites, 156 tests; 10 frontend files, 58 tests; build 147 modules. After it: 10 frontend files, 54 tests, 145 modules; backend untouched at 156.
+- 2026-12-15 - The spring and swipe were removed because the user asked for the cleanup, not because the audit found a defect. R19 asked for them, so the row now says "dropped by user decision" instead of "verified"; the Delete, Mark read and Mark all read actions it also names stay, on visible labelled buttons with the Undo toast.
+- 2026-12-15 - `prefersReducedMotion` was the only thing `useSpring.js` still exported for another module, so it became a four-line local helper in `useMorphModal.js` rather than a file of its own. One caller, no new module.
+- 2026-12-15 - The e2e keeps its delete-and-Undo coverage by clicking the row's `aria-label="Delete order …"` button instead of synthesising a touch swipe, and gains a check that the button is visible. The swipe check and the `pointer()` helper are gone with the gesture.
+- 2026-12-15 - `verify-motion.mjs` lost its one R19 check (20 → 19); the remaining morph, stagger, rolling-digit and reduced-motion checks are untouched. The tests-only change means the browser scripts were syntax-checked, not re-run: they need the API and a preview server, and the CSS/JS they measure did change, so treat 8F's numbers as pre-cleanup for the motion suite.
+- 2026-12-15 - The `data-swipe-body` attributes, the `.swipe-panel` rules and the mobile `touch-action: pan-y` block went with the panels they served. The row still has its long-press status gesture from 4b, which never used the spring.
+- 2026-12-15 - All 32 unique pins were re-checked with `npm view`: only `sweetalert2` is behind (11.26.28 published, 11.26.27 pinned), as the README already says.
 
 - 2026-12-15 - Phase 8H baseline before the first edit: 11 backend suites, 156 tests; 10 frontend files, 58 tests; build 147 modules; lint and `format:check` clean. After the fixes: the same counts and a 147-module build.
 - 2026-12-15 - The audit walked the source rather than trusting the traceability table, and three claims did not survive: the mail signature used an em dash, `motion.css` carried a `.switch` rule that no template uses, and the docs still called `.agents/` tracked after 8B removed it from the index. All three were fixed in place rather than documented as accepted.
@@ -188,7 +197,7 @@
 
 - The notification drawer reads the server feed and handles mark-as-read, read-all, delete + Undo and the newest/oldest control (section 5.3). A `notification.created` SSE event refreshes the badge and, if the drawer is open, the list.
 - Swipe-to-reveal listens to touch pointers only; on a mouse the same actions stay on the visible buttons, which the spec requires anyway. The reveal panel is hidden under reduced motion.
-- R19's switch half is not built: no screen uses a switch control, so the spring drives the swipe rows only. Theme, status, read state and role are buttons with press feedback. The unused `.switch` rule was deleted in 8H rather than a control invented for it.
+- R19 is no longer shipped: phase 9 removed the spring and the row swipe on the user's instruction, so the requirement's drag and toggle halves are not built. Delete, Mark read and Mark all read stay on visible labelled buttons with the Undo toast. The spec text still asks for the gesture; the traceability row records the deviation.
 - A row inserted by the realtime feed while the list is on screen still receives its own stagger delay from its index; only a sort, filter or page change remounts the `TransitionGroup` and replays the entrance. The spec's "slide in alone" is met in effect (one row, one entrance) but not by a separate no-stagger path.
 - The SweetAlert confirm uses its own spinner plus the drawn check (`showLoaderOnConfirm` + `confirm-done`), not a shrunk label: the library owns that button's inner markup.
 - The notification drawer sorts its server feed (newest/oldest) because section 5.3 names that control. The feed is `GET /api/notifications`; the old in-memory `ui.notifications` list was removed in 8E.
@@ -204,7 +213,7 @@
 - reCAPTCHA is off by default (`RECAPTCHA_ENABLED=false`) and the production start-up guard refuses an enabled setting with no secret. The owner must create the keys; until then the only human check is rate limiting.
 - Google sign-in needs `GOOGLE_CLIENT_ID`. Without it the endpoint returns `503 GOOGLE_NOT_CONFIGURED`. The bootstrap admin signs in with Google, or with a password only if `ADMIN_BOOTSTRAP_PASSWORD` was set.
 - The bootstrap administrator is created once at boot from `ADMIN_BOOTSTRAP_EMAIL`. Changing that variable later creates a second admin instead of renaming the first.
-- `npm run test` at the repo root runs backend (11 suites, 156 tests) then frontend (10 files, 58 tests) and passes.
+- `npm run test` at the repo root runs backend (11 suites, 156 tests) then frontend (10 files, 54 tests) and passes.
 - The table's product column truncates at two lines and the order code never wraps, so a very long name is clamped rather than shown in full outside the dialog.
 - `npm run verify:ui -w frontend` needs the API on :3001 and `vite preview` on :4173 plus a Chromium-family browser (BROWSER_PATH overrides discovery). It is deliberately outside `npm test`: CI has no browser.
 - Axe only sees what a scan can see: hidden dialog content is skipped, and a scan taken mid-transition lies about contrast (the script waits for animations to finish). It is a floor, not a substitute for a manual pass.
@@ -221,7 +230,7 @@
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
-Nothing. Phases 1 to 8 are complete and audited. What remains is owner work that needs credentials or
+Nothing. Phases 1 to 9 are complete and audited. What remains is owner work that needs credentials or
 a hosting account, all listed in the README: a Google OAuth client, reCAPTCHA keys, SMTP credentials
 and a deploy with a persistent volume for SQLite. The public push and any live URL are the user's
 steps.

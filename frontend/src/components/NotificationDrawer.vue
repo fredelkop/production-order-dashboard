@@ -4,7 +4,6 @@ import AppIcon from './AppIcon.vue';
 import BaseDialog from './BaseDialog.vue';
 import RollingNumber from './RollingNumber.vue';
 import { useNotificationStore } from '../stores/notifications.js';
-import { useSwipeReveal } from '../composables/useSwipeReveal.js';
 import { useStagger } from '../composables/useStagger.js';
 import { useFeedback } from '../composables/useFeedback.js';
 import { formatDateTime } from '../format.js';
@@ -17,7 +16,6 @@ const emit = defineEmits(['close']);
 const store = useNotificationStore();
 const feedback = useFeedback();
 const stagger = useStagger();
-const swipe = useSwipeReveal({ width: 96 });
 const opening = ref(0);
 
 onMounted(() => store.loadUnreadCount());
@@ -86,27 +84,8 @@ function readAll() {
         class="notice"
         :class="{ 'notice--unread': !item.read_at }"
         :style="stagger(index)"
-        @pointerdown="swipe.onPointerDown"
-        @pointermove="swipe.onPointerMove"
-        @pointerup="swipe.onPointerUp"
-        @pointercancel="swipe.reset"
       >
-        <div class="swipe-panel" aria-hidden="true">
-          <button
-            v-if="!item.read_at"
-            type="button"
-            class="swipe-panel__action"
-            tabindex="-1"
-            @click="read(item)"
-          >
-            Mark read
-          </button>
-          <button type="button" class="swipe-panel__action" tabindex="-1" @click="remove(item)">
-            Delete
-          </button>
-        </div>
-
-        <div class="notice__body" data-swipe-body>
+        <div class="notice__body">
           <div class="notice__meta">
             <span v-if="!item.read_at" class="notice__dot" aria-hidden="true" />
             <time class="notice__time" :datetime="item.created_at">
