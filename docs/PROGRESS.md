@@ -12,7 +12,7 @@
 | 7 Final audit | done (2026-12-15) | f114e73 | Task.txt audited line by line against source and command output. Clean clone into an empty folder: `npm run setup`, 79 backend + 16 frontend tests, build (113 modules, 363 ms), `npm run dev`, then login → create → PATCH → list. Repo hygiene: no tracked `node_modules`, `.env` or `*.sqlite*`; one root lockfile; `.env.example` covers every key; `docs/schema.sql` matches the three migrations; no TODO or stub in source. Fixed: a README "sign-in screen" claim that the code does not support, and Pinia marked built instead of verified. |
 | 8A Auth backend, mail, notifications | done (2026-12-15) | eba0cf3 | Migration 004: `users`, `sessions`, `password_resets`, `user_audit`, `notifications`, `production_orders.deleted_at` + partial live index; `refresh_tokens` dropped. DB-backed auth (register/approve status codes, scrypt, progressive lockout, reCAPTCHA v3, Google ID tokens, forgot/reset), Nodemailer with file outbox, notification feed plus `notification.created` events, bootstrap admin. 112 backend tests pass (33 new). |
 | 8B Curl token, idle timeout, order delete, seed and cleanup | done (2026-12-15) | 3d6878e | `/auth/token` + refresh in the body, 30-minute idle timeout enforced on access and refresh (background routes exempt, SSE closes on idle), order soft delete/restore with audit and RBAC, `sort=field:dir` whitelist for orders, managements, DLQ and notifications, 14 orders + 6 managements + 12 notifications + 8 users seeded idempotently, `db:reset` / `db:cleanup` and a daily cleanup job. 141 backend tests (29 new); live `curl.exe` login → list → create → patch → delete → restore → refresh. |
-| 8C Auth UI | not started | | |
+| 8C Auth UI | done (2026-12-15) | pending | Real sign-in, register, forgot/reset, Awaiting Confirmation with 15 s polling, Google button behind env keys, client idle warning and redirect, route guards, demo role switcher removed. 36 frontend tests (20 new); browser: register → pending → approve → sign in, reset mail token → new password; axe 0 on five auth pages, phase 5 suite still green. |
 | 8D Users page, admin header, DataTable, 320px | not started | | |
 | 8E Motion | not started | | |
 | 8F Tests, e2e, review | not started | | |
@@ -21,6 +21,17 @@
 
 ## Decisions
 
+- 2026-12-15 — Phase 8C baseline before the first edit: 10 backend suites, 141 tests; 2 frontend files, 16 tests. After it: 6 frontend files, 36 tests and a 133-module build.
+- 2026-12-15 — Auth screens get their own `styles/auth.css` loaded by `main.js`; `main.css` was already 1,473 lines and the project asks for files under about 300. Nothing existing was restyled.
+- 2026-12-15 — The auth card centres with `margin-block: auto`, not `place-items: center`: grid centring pushes the top of a tall form (register) above the viewport where no scroll can reach it.
+- 2026-12-15 — Boot-time session restore checks for the non-httpOnly `csrf_token` cookie first. Without that hint the app fires a refresh that 401s on every guest page load, which the browser logs as a console error.
+- 2026-12-15 — `/auth/register` hands back no status token, deliberately: its response is identical for a new and an existing email, so it cannot be used to enumerate accounts. The awaiting page polls only after a sign-in attempt has been turned away with `ACCOUNT_PENDING`; straight after registering it offers "Back to sign in". The single 403 that costs is the API's documented answer and reaches the browser's network log, not the page's JavaScript.
+- 2026-12-15 — `authGuard` moved to `auth/guard.js` and is re-exported from `router.js`, so `authGuard.spec.js` exercises the guard without pulling the dashboard chunk into jsdom.
+- 2026-12-15 — The client reads `shared/commonPasswords.js` directly, and `vite.config.js` gained `server.fs.allow: ['..']` because the file sits above the Vite root. One list, no second copy to drift.
+- 2026-12-15 — `useFieldCheck` returns `{ value, error, notice, valid, onBlur, validate, reset }`: a notice is immediate, an error waits for blur or 800 ms of quiet after the field has been left once. `useCountdown` turns a 429's `Retry-After` into `m:ss`.
+- 2026-12-15 — `useIdleTimeout` compares timestamps at 1 s (a slept laptop still times out on time), warns at 29:00, calls back at 30:00, and broadcasts through BroadcastChannel with a `storage` fallback. Router changes count as activity; `onBeforeUnmount` is guarded so the composable can be tested without a component.
+- 2026-12-15 — The header shows name, role and sign out. `DEMO_ACCOUNTS`, `activeEmail` and the automatic sign-in are deleted; the demo users stay a server-side seed for local evaluation and are never seeded in production.
+- 2026-12-15 — `verify-ui.mjs` signs in before the dashboard checks and reloads once, because the sign-in click ends LCP observation. It also scans the five auth pages in a separate guest context at 1280 and 375.
 - 2026-12-15 — Phase 8B baseline before the first edit: 7 backend suites, 112 tests, 25.7 s. After it: 10 suites, 141 tests.
 - 2026-12-15 — Curl access reuses the browser login's credential check (`verifyCredentials`), so a failed `/auth/token` spends the same 5-per-15-minutes account budget as `/auth/login`; only the reCAPTCHA step is skipped, because curl cannot solve one. The pair comes back in the body with no cookie, which is why no CSRF token is involved.
 - 2026-12-15 — The access token now carries `sid`. Without it there was nothing to look the session up by, so the idle check would have been a no-op. A row that no longer exists is not treated as idle: the token is capped at 15 minutes anyway, and treating a purged row as a timeout broke a suite that legitimately clears sessions between cases. A stream still closes on a missing row.
@@ -121,8 +132,10 @@
 ## Known issues
 
 - Not deployed. There is no live URL; the README says why and lists the deployment step.
-- The SPA still signs in with the demo accounts on load. 8C replaces that with real sign-in; until then the header role switcher is the only way to change role.
-- The Users page does not exist yet (8D), so the seeded pending, rejected and suspended accounts can be seen through `/auth/token` and `/auth/status` but not approved from the UI.
+- The Users page does not exist yet (8D), so an administrator cannot approve the pending accounts from the UI; the browser test approved one out of band with a single `update users set status='approved'`. Sign-in, register and the awaiting page are fully wired.
+- After registering, the awaiting page has no status token until the applicant signs in once: the server keeps `/auth/register` identical for new and existing emails. That 403 `ACCOUNT_PENDING` response is expected and shows in the browser's network log as one 403; the page console itself stays clean.
+- Google sign-in and the reCAPTCHA widget are hidden until `VITE_GOOGLE_CLIENT_ID` / `VITE_RECAPTCHA_SITE_KEY` are set. Neither could be exercised in a browser here, so the iframe and a real captcha token remain unverified.
+- The idle timeout was verified by unit tests (fake timers) and by the server's `SESSION_IDLE_TIMEOUT` tests, not by waiting 30 minutes in a browser.
 - Sorting is server-side for orders, managements, DLQ and notifications. The users list and the table UI that drives `sort=` are 8D, and the sort animation is 8E.
 - Access tokens issued before 8B have no `sid` claim, so they never hit the idle check; they expire within 15 minutes. No action needed, and no migration is possible for a stateless token.
 - `sessions` gains one row per refresh. `npm run db:cleanup` removes expired and long-revoked rows; on a very chatty client the table grows between daily runs.
@@ -135,8 +148,7 @@
 - `.agents/skills/` is tracked: 304 of 437 files, about 11 MB of vendored authoring-tool docs. Harmless to the app, noisy for a reader. Add it to `.gitignore` before the public push if that matters; the files stay on disk.
 - The README curl demo assumes a POSIX shell (Git Bash, WSL, macOS or Linux) and Node for JSON parsing. PowerShell users can run the app but need the PowerShell form of the `AUTH_ENABLED` line.
 - The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
-- The demo login is automatic on boot (Admin) and the role switcher ships the three documented passwords in the bundle. Evaluation-only; it stays until 8C replaces it with real sign-in, 8B seeds matching database accounts, and no deployment should ship it.
-- Real auth is backend-only in 8A. The SPA cannot sign in against it yet; 8B seeds the three demo accounts with `DEMO_PASSWORD` and 8C adds the login, register and reset screens.
+- Demo accounts (`admin@sudo.ai`, `manager@sudo.ai`, `operator@sudo.ai`, password `Demo123!`) exist only as a server-side dev seed. The client no longer ships a password, and `NODE_ENV=production` never seeds them.
 - Mail has no SMTP credentials. Registration, approval and reset messages are written to `backend/.mail-outbox/` as `.eml` files until the owner sets `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`.
 - reCAPTCHA is off by default (`RECAPTCHA_ENABLED=false`) and the production start-up guard refuses an enabled setting with no secret. The owner must create the keys; until then the only human check is rate limiting.
 - Google sign-in needs `GOOGLE_CLIENT_ID`. Without it the endpoint returns `503 GOOGLE_NOT_CONFIGURED`. The bootstrap admin signs in with Google, or with a password only if `ADMIN_BOOTSTRAP_PASSWORD` was set.
@@ -158,8 +170,8 @@
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
-Phase 8C: the frontend auth flow — real sign-in and sign-up, the Awaiting Confirmation page, the
-Google button, the client idle-timeout warning and redirect, route guards, and removal of the demo
-role switcher. 8B left the server side of all of that ready (`/auth/token`, `/auth/status`,
-`SESSION_IDLE_TIMEOUT`, `ACCOUNT_*`).
+Phase 8D: the Users page — list, filters, approve/reject/suspend, role change, the admin header
+entry, the shared DataTable with the sort UI, and the 320px pass. 8C left `meta.admin` routes
+guarded and a `/forbidden` page, so a non-admin is already turned away rather than shown an empty
+list.
 

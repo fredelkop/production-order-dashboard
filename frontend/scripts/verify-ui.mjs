@@ -33,6 +33,21 @@ function watchConsole(page, bucket) {
   page.on('pageerror', (error) => bucket.errors.push(String(error)));
 }
 
+const EMAIL = process.env.VERIFY_EMAIL ?? 'admin@sudo.ai';
+const PASSWORD = process.env.VERIFY_PASSWORD ?? 'Demo123!';
+
+// Phase 8C: the app starts signed out, so every context signs in before it sees the dashboard.
+async function signIn(page, base = BASE) {
+  await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' });
+  await page.locator('#login-email').fill(EMAIL);
+  await page.locator('#login-password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForSelector('table tbody tr', { timeout: 15_000 });
+  // A fresh document for the dashboard: the sign-in click stops LCP observation in this one.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('table tbody tr', { timeout: 15_000 });
+}
+
 async function axeScan(page) {
   // Let entrance, badge and dialog transitions finish: axe blends a mid-transition element's
   // opacity into its contrast calculation and reports false contrast failures.
@@ -88,8 +103,7 @@ const page = await context.newPage();
 const consoleLog = { errors: [] };
 watchConsole(page, consoleLog);
 
-await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-await page.waitForSelector('table tbody tr', { timeout: 15_000 });
+await signIn(page);
 await page.waitForTimeout(800);
 
 check('dashboard rows', (await page.locator('table tbody tr').count()) > 0, {
@@ -187,6 +201,36 @@ for (const [name, violations] of Object.entries(viewScans)) {
   check(`axe ${name}`, violations.length === 0, violations);
 }
 
+// Phase 8C: the auth screens only exist for a signed-out browser, so they get their own context.
+const guest = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const authPage = await guest.newPage();
+const authLog = { errors: [] };
+watchConsole(authPage, authLog);
+for (const path of [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/awaiting-confirmation',
+]) {
+  await authPage.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' });
+  await authPage.waitForTimeout(600);
+  const violations = await axeScan(authPage);
+  check(`axe auth ${path}`, violations.length === 0, violations);
+}
+await authPage.setViewportSize({ width: 375, height: 780 });
+await authPage.goto(`${BASE}/register`, { waitUntil: 'domcontentloaded' });
+await authPage.waitForTimeout(400);
+const authMobile = await authPage.evaluate(() => ({
+  scrollWidth: document.documentElement.scrollWidth,
+  clientWidth: document.documentElement.clientWidth,
+}));
+check('no horizontal scroll on the auth page at 375', authMobile.scrollWidth <= authMobile.clientWidth, authMobile);
+const authMobileScan = await axeScan(authPage);
+check('axe auth register mobile', authMobileScan.length === 0, authMobileScan);
+check('auth console clean', authLog.errors.length === 0, authLog.errors);
+await guest.close();
+
 check('console clean', consoleLog.errors.length === 0, consoleLog.errors);
 
 // Throttled 3G + 4x CPU on a fresh page, measuring CLS and load time.
@@ -211,8 +255,7 @@ await cdp.send('Network.emulateNetworkConditions', {
   uploadThroughput: (400 * 1024) / 8,
 });
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-await slowPage.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-await slowPage.waitForSelector('table tbody tr', { timeout: 45_000 });
+await signIn(slowPage);
 await slowPage.waitForTimeout(2500);
 const slowMetrics = await slowPage.evaluate(() => {
   const nav = performance.getEntriesByType('navigation')[0];

@@ -2,23 +2,19 @@
 import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import AppIcon from './AppIcon.vue';
-import { DEMO_ACCOUNTS, useAuthStore } from '../stores/auth.js';
-import { useOrderStore } from '../stores/order.js';
+import { useAuthStore } from '../stores/auth.js';
 import { useUiStore } from '../stores/ui.js';
-import { useFeedback } from '../composables/useFeedback.js';
 
-const emit = defineEmits(['open-notifications']);
+const emit = defineEmits(['open-notifications', 'sign-out']);
 
 const route = useRoute();
 const auth = useAuthStore();
-const orders = useOrderStore();
 const ui = useUiStore();
-const feedback = useFeedback();
 
 const navItems = computed(() => [
   { to: '/', label: 'Orders' },
-  { to: '/managements', label: 'Managements' },
-  ...(auth.isAdmin ? [{ to: '/dlq', label: 'Dead letters' }] : []),
+  { to: '/managements', label: 'Items' },
+  ...(auth.isAdmin ? [{ to: '/dlq', label: 'Failed jobs' }] : []),
 ]);
 
 const HEALTH = {
@@ -39,16 +35,6 @@ const healthDetail = computed(() => {
   if (!snapshot) return 'Waiting for the first health check.';
   return `Database ${snapshot.db.latencyMs} ms, WAL ${snapshot.db.wal ? 'on' : 'off'}, queue ${snapshot.queue.depth}, dead letters ${snapshot.dlq.pending}, heap ${snapshot.heap.usedMb} MB.`;
 });
-
-async function switchRole(event) {
-  const user = await auth.signIn(event.target.value);
-  if (!user) {
-    feedback.error({ message: auth.error }, 'Could not switch demo role');
-    return;
-  }
-  await Promise.all([orders.fetchOrders(), orders.loadCounts()]);
-  feedback.success(`Signed in as ${user.role}`, user.email);
-}
 </script>
 
 <template>
@@ -77,12 +63,18 @@ async function switchRole(event) {
           <span class="status-chip__text">{{ healthLabel }}</span>
         </span>
 
-        <label class="visually-hidden" for="demo-role">Demo role</label>
-        <select id="demo-role" class="role-select" :value="auth.activeEmail" @change="switchRole">
-          <option v-for="account in DEMO_ACCOUNTS" :key="account.email" :value="account.email">
-            {{ account.label }}
-          </option>
-        </select>
+        <div class="user-chip">
+          <span class="user-chip__name">{{ auth.user?.name }}</span>
+          <span class="badge badge--role">{{ auth.user?.role }}</span>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Sign out"
+            @click="emit('sign-out')"
+          >
+            <AppIcon name="logout" />
+          </button>
+        </div>
 
         <button
           type="button"

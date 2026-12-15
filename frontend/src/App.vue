@@ -1,21 +1,26 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { RouterView } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { RouterView, useRoute, useRouter } from 'vue-router';
 import AppHeader from './components/AppHeader.vue';
+import BaseDialog from './components/BaseDialog.vue';
 import FlashAlertContainer from './components/FlashAlertContainer.vue';
 import NotificationDrawer from './components/NotificationDrawer.vue';
 import { api } from './api/client.js';
 import { useAuthStore } from './stores/auth.js';
 import { useOrderStore } from './stores/order.js';
 import { useUiStore } from './stores/ui.js';
-import { useFeedback } from './composables/useFeedback.js';
+import { useIdleTimeout } from './composables/useIdleTimeout.js';
 import { useRealtimeSync } from './composables/useRealtimeSync.js';
 
 const auth = useAuthStore();
 const orders = useOrderStore();
 const ui = useUiStore();
-const feedback = useFeedback();
+const route = useRoute();
+const router = useRouter();
 const drawerOpen = ref(false);
+const leaveReason = ref('expired');
+
+const authRoute = computed(() => Boolean(route.meta.public));
 
 function handleEvent(event) {
   orders.syncEvent(event);
@@ -34,6 +39,40 @@ const realtime = useRealtimeSync({
   onResync: () => orders.fetchOrders(),
 });
 
+async function signOutNow(why) {
+  leaveReason.value = why;
+  await auth.signOut();
+}
+
+const {
+  warning: idleWarning,
+  remaining: idleRemaining,
+  activity: markActivity,
+} = useIdleTimeout({
+  enabled: computed(() => Boolean(auth.user)),
+  onTimeout: () => signOutNow('timeout'),
+});
+
+// Navigation is activity too, otherwise a user reading a long page would be signed out.
+watch(() => route.fullPath, () => markActivity());
+
+// One place handles every way a session can end: sign-out, idle timeout, or the server revoking it.
+watch(
+  () => auth.user,
+  (user) => {
+    if (user || authRoute.value) return;
+    const redirect = route.fullPath;
+    router.replace({
+      name: 'login',
+      query: {
+        reason: leaveReason.value,
+        ...(redirect && redirect !== '/' ? { redirect } : {}),
+      },
+    });
+    leaveReason.value = 'expired';
+  },
+);
+
 let healthTimer = null;
 
 async function checkHealth() {
@@ -45,13 +84,18 @@ async function checkHealth() {
   }
 }
 
+watch(
+  () => auth.user?.id,
+  (id) => {
+    if (!id) return;
+    Promise.all([orders.fetchOrders(), orders.loadCounts()]).catch(() => {
+      // The table shows its own error state; a failed first load must not block the shell.
+    });
+  },
+  { immediate: true },
+);
+
 onMounted(async () => {
-  // Demo boot: sign in as Admin, then load the queue and the health snapshot together.
-  await auth.signIn();
-  if (!auth.user) {
-    feedback.error({ message: auth.error }, 'Demo sign-in failed');
-  }
-  await Promise.all([orders.fetchOrders(), orders.loadCounts()]);
   await checkHealth();
   healthTimer = setInterval(checkHealth, 30_000);
 });
@@ -63,13 +107,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div v-if="!authRoute" class="app-shell">
     <a class="skip-link" href="#main">Skip to main content</a>
-    <AppHeader @open-notifications="drawerOpen = true" />
+    <AppHeader @open-notifications="drawerOpen = true" @sign-out="signOutNow('signed-out')" />
     <main id="main" class="app-main" tabindex="-1">
       <RouterView />
     </main>
-    <FlashAlertContainer />
     <NotificationDrawer :open="drawerOpen" @close="drawerOpen = false" />
   </div>
+  <RouterView v-else />
+
+  <FlashAlertContainer />
+
+  <BaseDialog :open="idleWarning" title="You'll be signed out soon" @close="markActivity()">
+    <p>
+      There has been no activity for a while. You'll be signed out in
+      <strong class="tabular" aria-hidden="true">{{ idleRemaining }}</strong>
+      <span class="visually-hidden">{{ idleRemaining }} seconds</span>
+      unless you stay.
+    </p>
+    <template #footer>
+      <button type="button" class="btn btn--primary" @click="markActivity()">Stay signed in</button>
+      <button type="button" class="btn btn--ghost" @click="signOutNow('timeout')">Sign out</button>
+    </template>
+  </BaseDialog>
 </template>

@@ -35,6 +35,9 @@ numbers — every figure comes from the API.
   `#93C5FD` on `#111827`.
 - Borders are alpha only: `rgb(15 23 42 / 0.10)` subtle, `/ 0.18` strong; dark `rgb(248 250 252 /
   0.10)` and `/ 0.18`. Never a hex border.
+- Auth: `--auth-indigo` `#4338CA` / `#6366F1`, `--auth-teal` `#0F766E` / `#2DD4BF`, plus
+  `--auth-blue-soft`, `--auth-indigo-soft`, `--auth-teal-soft` for the drifting field. A canvas
+  overlay at 72% sits over the gradient, so text contrast never depends on where it has drifted to.
 - Spacing scale (rem): 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3.5. No arbitrary gaps.
 - Radii: card 12px, control 8px, pill 999px. Nested inner radius = `calc(12px - padding)`, min 6px.
 - Type scale (rem): 0.75, 0.8125, 0.875, 1, 1.125, `clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem)`,
@@ -63,6 +66,31 @@ numbers — every figure comes from the API.
 - **Empty / loading / error states** name the cause and the next action. Skeletons match the real
   row height (CLS 0), never a centred spinner.
 
+## Auth screens (`frontend/src/styles/auth.css`)
+
+- Shell: brand and theme toggle on top, a 26rem card centred with `margin-block: auto` (a tall form
+  scrolls from the top instead of being clipped), the reCAPTCHA notice in the footer. One skip link
+  targets the form.
+- Background: three radial gradients from `--auth-blue-soft`, `--auth-indigo-soft`,
+  `--auth-teal-soft`, drifted by a 56 s transform-only loop. Paused when the tab is hidden and
+  static under reduced motion. `--auth-indigo` and `--auth-teal` are the light/dark accents.
+- **Field timing** (reward early, punish late): a common password or one containing the email name
+  shows a calm amber `field__notice` the moment it is true; a red `field__error` waits for blur, or
+  800 ms of quiet after the field has been left once, and clears the instant the value is valid.
+  Submit validates everything and focuses the first invalid field.
+- **PasswordField**: the native input stays the source of truth; an `aria-hidden` cell layer draws
+  one dot per character and flips each to its letter in place (`--motion-morph: 160ms`, 12 ms per
+  cell, `--motion-step`, capped at 12 cells). Monospace text while the layer is on, a 40-character
+  fallback to the plain input, a reveal toggle, and a Caps Lock status line.
+- Google's own button is rendered only when `VITE_GOOGLE_CLIENT_ID` exists, and the reCAPTCHA script
+  is requested only from an auth page, only when `VITE_RECAPTCHA_SITE_KEY` exists. Both scripts load
+  after first paint; the footer notice stays because Google requires it.
+- **Awaiting page**: a three-step tracker, one status read every 15 s (backoff to 120 s after a
+  failure, paused while hidden, immediate on return or "Check now"). Rejected shows the admin's
+  reason; an expired token asks for one sign-in rather than inventing a state.
+- Header: name, role badge and a sign-out icon replace the old demo role switcher. Non-admin access
+  to an admin route lands on the 403 page, never a silently empty list.
+
 ## Do not
 
 - `transition: all`; animate `width`/`height`/`top`/`left`; `outline: none` without a replacement.
@@ -76,7 +104,8 @@ numbers — every figure comes from the API.
 
 - Tokens: `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-overshoot:
   cubic-bezier(0.34, 1.56, 0.64, 1)`, `--motion-press: 140ms`, `--motion-ui: 180ms`,
-  `--motion-overlay: 260ms`. Nothing runs longer than 300 ms.
+  `--motion-overlay: 260ms`, `--motion-morph: 160ms`, `--motion-step: 12ms`. Nothing runs longer
+  than 300 ms except the 56 s auth background drift, which is ambient and transform-only.
 - Only `transform`, `opacity` and `filter` animate. Colour is never transitioned; hover changes
   land instantly. No `transition: all`, no `linear`, no keyframe on a gesture-driven element.
 - Press: `scale(0.97)` on `:active` for buttons, icon buttons, tabs and nav links.

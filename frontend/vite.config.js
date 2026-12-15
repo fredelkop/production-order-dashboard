@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     port: 5173,
+    // shared/ sits above the Vite root: the common-password list is read by the client and the API.
+    fs: { allow: ['..'] },
     proxy: {
       '/api': 'http://localhost:3001',
     },

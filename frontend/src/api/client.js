@@ -8,14 +8,23 @@ let refreshing = null;
 const inFlightGets = new Map();
 
 export class ApiError extends Error {
-  constructor(message, { status, errors = [], correlationId, data } = {}) {
+  constructor(message, { status, errors = [], correlationId, data, code, retryAfter = 0 } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
     this.correlationId = correlationId;
     this.data = data;
+    this.code = code;
+    this.retryAfter = retryAfter;
   }
+}
+
+let sessionExpiredHandler = null;
+
+/** Called once when a 401 survives the refresh attempt: the session is over. */
+export function setSessionExpiredHandler(handler) {
+  sessionExpiredHandler = handler;
 }
 
 export function setAccessToken(token) {
@@ -56,6 +65,8 @@ function toApiError(error) {
       errors: Array.isArray(body.errors) ? body.errors : [],
       correlationId: body.correlationId,
       data: body.data,
+      code: body.code,
+      retryAfter: Number(response.headers?.['retry-after']) || 0,
     });
   }
   const message =
@@ -90,7 +101,7 @@ http.interceptors.response.use(
     const config = error.config ?? {};
     readServerTime(error.response?.headers);
     const status = error.response?.status;
-    const isAuthCall = /\/auth\/(login|refresh|logout)$/.test(config.url ?? '');
+    const isAuthCall = (config.url ?? '').startsWith('/auth/');
 
     // One refresh attempt per request, then one retry with the new access token.
     if (status === 401 && !config.__retried && !isAuthCall) {
@@ -100,7 +111,8 @@ http.interceptors.response.use(
         config.__retried = true;
         return http(config);
       } catch {
-        // Refresh failed: fall through with the original 401.
+        // Refresh failed: the session is over, so the shell sends the user back to sign in.
+        sessionExpiredHandler?.();
       }
     }
 
@@ -125,8 +137,9 @@ function unwrap(response) {
 
 function request(config) {
   if (config.method !== 'get') return http(config).then(unwrap);
-  // Deduplicate identical in-flight GETs: KPI cards and the table share calls.
-  const key = `${config.url}|${JSON.stringify(config.params ?? {})}`;
+  // Deduplicate identical in-flight GETs: KPI cards and the table share calls. The pending
+  // status check carries its own token, so the token is part of the key.
+  const key = `${config.url}|${JSON.stringify(config.params ?? {})}|${config.headers?.Authorization ?? ''}`;
   if (!inFlightGets.has(key)) {
     const promise = http(config)
       .then(unwrap)
@@ -142,6 +155,19 @@ const idempotencyKey = () =>
 export const api = {
   auth: {
     login: (body) => request({ method: 'post', url: '/auth/login', data: body }),
+    register: (body) => request({ method: 'post', url: '/auth/register', data: body }),
+    status: (token) =>
+      request({
+        method: 'get',
+        url: '/auth/status',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+    google: (body) => request({ method: 'post', url: '/auth/google', data: body }),
+    googleComplete: (body) =>
+      request({ method: 'post', url: '/auth/google/complete', data: body }),
+    forgot: (body) => request({ method: 'post', url: '/auth/forgot', data: body }),
+    reset: (body) => request({ method: 'post', url: '/auth/reset', data: body }),
+    refresh: () => refreshSession(),
     logout: () =>
       request({ method: 'post', url: '/auth/logout', headers: csrfHeaders() }).finally(() =>
         setAccessToken(null),

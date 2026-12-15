@@ -87,7 +87,7 @@ async function purge(job) {
   <div class="page">
     <header class="page__header">
       <div class="page__intro">
-        <h1>Dead letters</h1>
+        <h1>Dead letter queue (DLQ)</h1>
         <p class="muted prose">
           Jobs that used every retry. Inspect the payload, retry once the cause is fixed, or purge.
         </p>
@@ -243,7 +243,7 @@ async function purge(job) {
 
     <div v-else class="empty">
       <p class="prose"><strong>Admin role required.</strong></p>
-      <p class="prose">Switch the demo role to Admin in the header to inspect dead letters.</p>
+      <p class="prose">Ask an administrator for access to dead letters.</p>
     </div>
 
     <BaseDialog :open="dialogOpen" title="Dead letter detail" @close="dialogOpen = false">
