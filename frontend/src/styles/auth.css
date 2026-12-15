@@ -18,20 +18,21 @@
   inset: -25%;
   z-index: -1;
   background:
-    radial-gradient(38% 42% at 22% 26%, var(--auth-blue-soft), transparent 70%),
-    radial-gradient(34% 38% at 78% 30%, var(--auth-indigo-soft), transparent 70%),
-    radial-gradient(42% 46% at 56% 84%, var(--auth-teal-soft), transparent 72%);
+    radial-gradient(46% 52% at 18% 22%, var(--auth-blue-soft), transparent 68%),
+    radial-gradient(40% 44% at 82% 26%, var(--auth-indigo-soft), transparent 68%),
+    radial-gradient(52% 56% at 62% 88%, var(--auth-teal-soft), transparent 70%);
   animation: auth-drift 56s var(--ease-out) infinite alternate;
   will-change: transform;
 }
 
+/* The canvas veil keeps every text pair above 4.5:1 wherever the field has drifted to. */
 .auth-shell::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--canvas);
-  opacity: 0.72;
+  opacity: 0.6;
 }
 
 .auth-shell--paused::before {
@@ -167,6 +168,18 @@
   color: var(--text-subtle);
   font-size: var(--text-xs);
   line-height: 1.6;
+}
+
+/* Both sit on the drifting field, not on a card: subtle grey is 4.43:1 on the canvas even with
+   the field still, and the primary link blue falls to 3.35:1 over the deepest drift. The muted
+   step clears AA in both places, and the links keep their underline. */
+.auth-foot,
+.auth-bar .brand__label {
+  color: var(--text-muted);
+}
+
+.auth-foot a {
+  color: var(--text-muted);
 }
 
 .auth-foot p {

@@ -36,8 +36,12 @@ numbers — every figure comes from the API.
 - Borders are alpha only: `rgb(15 23 42 / 0.10)` subtle, `/ 0.18` strong; dark `rgb(248 250 252 /
   0.10)` and `/ 0.18`. Never a hex border.
 - Auth: `--auth-indigo` `#4338CA` / `#6366F1`, `--auth-teal` `#0F766E` / `#2DD4BF`, plus
-  `--auth-blue-soft`, `--auth-indigo-soft`, `--auth-teal-soft` for the drifting field. A canvas
-  overlay at 72% sits over the gradient, so text contrast never depends on where it has drifted to.
+  `--auth-blue-soft`, `--auth-indigo-soft`, `--auth-teal-soft` for the drifting field, which carry
+  the alpha (0.55 / 0.5 / 0.4 light, 0.6 / 0.55 / 0.4 dark) so the hues stay the theme's blue,
+  indigo and teal. A canvas overlay at 60% sits over the gradient, so text contrast never depends
+  on where it has drifted to: the worst case is `--text-muted` at 4.91:1 light and 7.89:1 dark.
+  Small text that sits on the field (footer, brand label, footer links) uses `--text-muted`: the
+  subtle step is 4.43:1 on the canvas even with the field still, and link blue falls to 3.35:1.
 - Spacing scale (rem): 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3.5. No arbitrary gaps.
 - Radii: card 12px, control 8px, pill 999px. Nested inner radius = `calc(12px - padding)`, min 6px.
 - Type scale (rem): 0.75, 0.8125, 0.875, 1, 1.125, `clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem)`,
@@ -72,8 +76,10 @@ numbers — every figure comes from the API.
   scrolls from the top instead of being clipped), the reCAPTCHA notice in the footer. One skip link
   targets the form.
 - Background: three radial gradients from `--auth-blue-soft`, `--auth-indigo-soft`,
-  `--auth-teal-soft`, drifted by a 56 s transform-only loop. Paused when the tab is hidden and
-  static under reduced motion. `--auth-indigo` and `--auth-teal` are the light/dark accents.
+  `--auth-teal-soft` over an oversized `::before`, drifted by a 56 s transform-only loop (translate,
+  scale 1.12, 4° rotation) with `will-change: transform`. A 60% canvas `::after` veil keeps every
+  text pair AA wherever the field has drifted. Paused when the tab is hidden and static under
+  reduced motion. `--auth-indigo` and `--auth-teal` are the light/dark accents.
 - **Field timing** (reward early, punish late): a common password or one containing the email name
   shows a calm amber `field__notice` the moment it is true; a red `field__error` waits for blur, or
   800 ms of quiet after the field has been left once, and clears the instant the value is valid.
