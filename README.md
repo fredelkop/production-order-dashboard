@@ -648,7 +648,7 @@ calls.
 
 Tool: OpenCode Desktop. Model: DeepSeek V4.1 Flash through TokenRouter. Each phase ran in its own
 session with `AGENTS.md`, the overview and one phase spec loaded, and ended with lint, tests, a build
-and a commit. Phase 8 ran as seven sub-sessions, each with its own commit. The phase log for each
+and a commit. Phase 8 ran as eight sub-sessions, each with its own commit. The phase log for each
 session (prompt, relevant output, evidence and the human confirmation) is in
 [`docs/ai-log/`](docs/ai-log/). The prompts below are verbatim. Where a phase name was left as a
 placeholder, `docs/PROGRESS.md` named the next phase and that phase spec was used.
@@ -790,12 +790,13 @@ Relevant output: a line-by-line pass over Task.txt with the file and command beh
 clean clone that installed, tested (79 backend and 16 frontend tests), built and served the demo
 flow, and the repository hygiene checks. Two findings were fixed: the README described a sign-in
 screen that does not exist, and traceability listed Pinia as built rather than verified. The phase
-log also lists the risks that remain, including the tracked `.agents/skills/` folder and the absent
-live URL. Transcript: [`docs/ai-log/phase-7.md`](docs/ai-log/phase-7.md).
+log also lists the risks that remained at the time, including the `.agents/skills/` folder, which
+phase 8B removed from the index and `.gitignore` still ignores, and the absent live URL. Transcript:
+[`docs/ai-log/phase-7.md`](docs/ai-log/phase-7.md).
 
 ### Phase 8: accounts, admin, tables, motion and tests
 
-Phase 8 ran as sub-sessions 8A to 8G, each committed on its own. Every one used this prompt, with
+Phase 8 ran as sub-sessions 8A to 8H, each committed on its own. Every one used this prompt, with
 "Continue work on this phase only" in 8A and "Work on this phase only" afterwards:
 
 ```text
@@ -815,9 +816,10 @@ were written in the repository instead of pulled in.
 | 8B | `POST /auth/token` and its refresh, the 30-minute idle timeout, order soft delete and restore, the server sort whitelist, the 14-order seed with 8 accounts, `db:reset` and `db:cleanup`. 141 backend tests and a live curl flow | [`phase-8B.md`](docs/ai-log/phase-8B.md) |
 | 8C | The five auth pages, the animated gradient, reward-early validation, the password dot-to-letter field, Google and reCAPTCHA buttons behind env keys, the awaiting page, client idle warning and route guards. 36 frontend tests | [`phase-8C.md`](docs/ai-log/phase-8C.md) |
 | 8D | `/api/admin/users` and the Users page, the role-aware header and its drawer, one `DataTable` for four views, and the 320px overflow fixes. 156 backend and 42 frontend tests | [`phase-8d.md`](docs/ai-log/phase-8d.md) |
-| 8E | Morphing dialogs out of the tapped button with a 150ms exit, `useSpring` swipe and toggles, `MorphButton`, the 40ms stagger, `TransitionGroup` removal and rolling numbers. 55 frontend tests and 147 modules | [`phase-8e.md`](docs/ai-log/phase-8e.md) |
+| 8E | Morphing dialogs out of the tapped button with a 150ms exit, `useSpring` swipe-to-reveal and its row actions, `MorphButton`, the 40ms stagger, `TransitionGroup` removal and rolling numbers. 55 frontend tests and 147 modules | [`phase-8e.md`](docs/ai-log/phase-8e.md) |
 | 8F | The Playwright journey (register to approval to sign-in, curl pair, swipe delete with Undo, faked idle timeout), the Firefox FLIP pass, the 320px sweep, axe on six pages, Lighthouse 99/100/100 and the review fixes. 58 frontend tests, 28 e2e checks | [`phase-8F.md`](docs/ai-log/phase-8F.md) |
 | 8G | This README, its owner setup and curl flow, the dependency justifications and the deferred list, plus the phase log and the traceability update | [`phase-8G.md`](docs/ai-log/phase-8G.md) |
+| 8H | The final audit: every R1 to R25 row walked against the source, the suites, lint, build and format re-run, a live login to create, patch, delete and restore, and four stale claims fixed (the `.agents` folder, a dead `.switch` rule, an em dash in the mail signature and duplicated known issues) | [`phase-8H.md`](docs/ai-log/phase-8H.md) |
 
 At the end of the phase the repository runs 156 backend tests and 58 frontend tests, the 28-check
 e2e sweep and the 68-case 320px sweep, and builds 147 modules. Where the phase spec named an owner

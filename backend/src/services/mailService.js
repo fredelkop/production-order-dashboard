@@ -23,7 +23,7 @@ function build({ to, subject, title, lines }) {
   return {
     to,
     subject,
-    text: [title, '', ...lines, '', '— SuDu AI'].join('\n'),
+    text: [title, '', ...lines, '', 'SuDu AI'].join('\n'),
     html: render(title, lines),
   };
 }

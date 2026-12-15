@@ -384,11 +384,6 @@
   }
 }
 
-/* Toggles animate with the spring curve: they have no pointer velocity to carry. */
-.switch {
-  transition: transform var(--motion-ui) var(--ease-overshoot);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .kpi-card,
   .table tbody tr,
