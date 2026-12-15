@@ -16,10 +16,16 @@
 | 8D Users page, admin header, DataTable, 320px | done (2026-12-15) | 141d99d | `/api/admin/users` CRUD (search, status, role, paging, `sort=`; version-checked PATCH with 409 + latest record, self and last-Admin guards, session revoke on role/status change, audit rows, invite/reset mail) plus the Users page (status tabs with a live pending count, role filter, bulk approve/reject, detail drawer with audit history) and the role-aware header with a <768px drawer. One `DataTable` + `useTableSort` now drives orders, managements, failed jobs and users with `?sort=field:dir`; a phone select replaces the hidden header row. 156 backend tests (15 new), 42 frontend (6 new), 133-module build; `npm run test:e2e` sweep 68 passed, 4 skipped, 0 failed at five sizes in both themes. |
 | 8E Motion | done (2026-12-15) | ad166c8 | `MorphDialog`-free morph inside `BaseDialog` (FLIP from the trigger, 150 ms fade+scale exit, SweetAlert popups too), `useSpring` 400/28 with swipe-to-reveal on order and notification rows, optimistic delete/restore with an 8 s Undo toast, `MorphButton` on every action button, `useStagger` 40 ms capped at 12, `TransitionGroup` FLIP on removal, and `RollingNumber` on the KPI cards, badges, pagination totals and priority score. The notification drawer now reads the server feed (`/api/notifications`) with mark-as-read, read-all, delete + Undo and a sort control. 55 frontend tests (13 new), 156 backend, 147-module build; `npm run verify:motion` 20/20 checks pass in both motion modes and `npm run verify:ui` still reports a clean console, axe, keyboard, reflow and CLS. |
 | 8F Tests, e2e, review | done (2026-12-15) | dfa8d37 | `npm run test:e2e` now runs `scripts/e2e.mjs` (28 checks: register → pending → admin approves → signs in, that account's API pair spent on `/auth/token` and `/api/orders`, a touch swipe delete with Undo, the clock-mocked 30-minute timeout, 44px targets at 375px, axe on six pages in both themes, clean console) and then the 320px sweep (68 passed, 4 skipped). New `npm run verify:firefox` passes the `tr` FLIP in Firefox: rows stay contiguous (69px gaps), a transform is seen during the move, nothing is left behind. 58 frontend tests (3 new: PasswordField's accessible name, cross-tab idle sync, DataTable keeps the server order). Lighthouse 13.8.0 on the production build: `/login` and `/register` 99/100/100 (the one point is `bf-cache`, which Lighthouse marks "Not actionable"), FCP and LCP 1.6s, TBT 10ms, CLS 0. Review fixed 7 findings (4 tap targets, an em dash, a false reCAPTCHA claim, a 300ms shake) and added the CI e2e job. |
-| 8G README and AI log | not started | | |
+| 8G README and AI log | done (2026-12-15) | | README rewritten against the shipped code: database accounts and approval, owner setup for Google/reCAPTCHA/SMTP, the curl `/auth/token` flow, all ten tables, 11 backend suites and 10 frontend files, the two CI jobs, `nodemailer`/`google-auth-library`, and the deferred Redis limiter, HIBP and SMTP rows. The AI log gained the phase 8 prompt and a table for 8A to 8G. Every command rerun: 156 + 58 tests, lint, format, 147-module build, `db:reset` (14/6/8/12) and the README curl flow on a live API. |
 | 8H Final audit | not started | | |
 
 ## Decisions
+
+- 2026-12-15 - Phase 8G baseline before the first edit: 11 backend suites, 156 tests; 10 frontend files, 58 tests; build 147 modules. After it: the same counts, a 147-module build, and the README commands run as written.
+- 2026-12-15 - The README's phase 8 AI log is one entry with a sub-session table instead of seven near-identical prompt blocks. The wording was the same in 8A to 8F, so repeating it seven times would bury the part that differs: what each session shipped.
+- 2026-12-15 - The README says `sweetalert2` 11.26.28 is newer than the pinned 11.26.27 instead of claiming every pin is current. A patch bump in a documentation session would need the full browser suite re-run for no user-visible change, so it belongs with the next dependency bump.
+- 2026-12-15 - The curl demo was run under Git Bash from the README block itself. The only additions were echo lines that print the result; the requests are the documented ones.
+- 2026-12-15 - Not re-run in 8G: `test:e2e`, `verify:ui`, `verify:motion`, `verify:firefox` and Lighthouse. They exercise product code this session did not change, and 8F measured them on the same 147-module build; the README keeps those numbers labelled as phase 8F measurements.
 
 - 2026-12-15 - Phase 8F ran `npm run format` repo-wide: Prettier reformatted 32 files that earlier commits left over 100 characters (backend users code and tests, most auth views and stores). Whitespace only, no logic, and `format:check` is now green.
 - One root `npm test` run during this phase reported the frontend suite as 9 files / 52 tests while the API, `vite preview` and a browser were all running on the same machine. The same command passed twice in a row afterwards (10 files / 58 tests, 156 backend). Local resource contention, not a failing assertion; CI runs it on its own runner.
@@ -185,7 +191,7 @@
 - Google sign-in needs `GOOGLE_CLIENT_ID`. Without it the endpoint returns `503 GOOGLE_NOT_CONFIGURED`. The bootstrap admin signs in with Google, or with `DEMO_PASSWORD` in demo mode.
 - `.agents/skills/` is tracked: 304 of 437 files, about 11 MB of vendored authoring-tool docs. Harmless to the app, noisy for a reader. Add it to `.gitignore` before the public push if that matters; the files stay on disk.
 - The README curl demo assumes a POSIX shell (Git Bash, WSL, macOS or Linux) and Node for JSON parsing. PowerShell users can run the app but need the PowerShell form of the `AUTH_ENABLED` line.
-- The `Managements` page starts empty: the seed creates orders only. Create a record from the page; the API and RBAC are fully wired.
+- The seed creates 6 managements, so the `Managements` page is not empty on a fresh database. A database seeded before 8B keeps whatever it had until `npm run db:reset`.
 - Demo accounts (`admin@sudo.ai`, `manager@sudo.ai`, `operator@sudo.ai`, password `Demo123!`) exist only as a server-side dev seed. The client no longer ships a password, and `NODE_ENV=production` never seeds them.
 - Mail has no SMTP credentials. Registration, approval and reset messages are written to `backend/.mail-outbox/` as `.eml` files until the owner sets `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`.
 - reCAPTCHA is off by default (`RECAPTCHA_ENABLED=false`) and the production start-up guard refuses an enabled setting with no secret. The owner must create the keys; until then the only human check is rate limiting.
@@ -208,9 +214,7 @@
 - Native install scripts are blocked by this machine's npm policy for `@parcel/watcher` (Vite file watcher fallback only). Polling watch still works; not needed for build or test.
 
 ## Next
-Phase 8G: rewrite the README against the shipped code. Auth architecture (DB sessions, scrypt, refresh
-rotation, idle timeout, status codes), the owner's Google, reCAPTCHA and SMTP steps, the curl flow with
-`/auth/token` and `expiresIn`, the new library justifications (`nodemailer`, `google-auth-library`,
-`playwright-core`/`axe-core`), the Deferred items the phase names (Redis-backed limiter, HIBP check) and
-the AI Usage Log entries for phase 8. Then 8H audits every R1-R25 row against the source.
+Phase 8H: the final audit. Walk every R1-R25 row of `docs/spec/08-auth-admin-polish.md` against the
+source and the commands, fix what the walk finds, and leave the README, `docs/PROGRESS.md` and
+`docs/REQUIREMENTS-TRACEABILITY.md` consistent with the shipped code.
 
